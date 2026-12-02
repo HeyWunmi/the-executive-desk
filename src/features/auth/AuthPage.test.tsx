@@ -14,12 +14,13 @@ vi.mock('../../lib/supabase', () => ({
 vi.mock('./AuthProvider', () => ({
   useAuth: () => ({ session: null, loading: false }),
 }))
-function visit(register = false) {
+function visit(register = false, initial = '/') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initial]}>
       <Routes>
         <Route path="/" element={<AuthPage register={register} />} />
         <Route path="/workspace" element={<h1>Authenticated workspace</h1>} />
+        <Route path="/workspace/inbox" element={<h1>Intended inbox</h1>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -50,7 +51,10 @@ describe('configured Supabase auth', () => {
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: 'candidate@example.com',
       password: 'long-password',
-      options: { data: { full_name: 'Test Candidate' } },
+      options: {
+        data: { full_name: 'Test Candidate' },
+        emailRedirectTo: expect.stringContaining('/auth/callback?next='),
+      },
     })
     expect(
       screen.queryByText('Authenticated workspace'),
@@ -79,4 +83,16 @@ describe('configured Supabase auth', () => {
       await screen.findByRole('heading', { name: 'Authenticated workspace' }),
     ).toBeInTheDocument()
   })
+})
+
+it('returns to the intended protected destination after login', async () => {
+  mocks.signInWithPassword.mockResolvedValue({
+    data: { session: { user: { id: 'test' } } },
+    error: null,
+  })
+  visit(false, '/?next=%2Fworkspace%2Finbox')
+  await fill()
+  expect(
+    await screen.findByRole('heading', { name: 'Intended inbox' }),
+  ).toBeInTheDocument()
 })
