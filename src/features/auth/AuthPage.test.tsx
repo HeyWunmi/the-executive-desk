@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -14,12 +14,13 @@ vi.mock('../../lib/supabase', () => ({
 vi.mock('./AuthProvider', () => ({
   useAuth: () => ({ session: null, loading: false }),
 }))
-function visit(register = false) {
+function visit(register = false, initial = '/') {
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initial]}>
       <Routes>
         <Route path="/" element={<AuthPage register={register} />} />
         <Route path="/workspace" element={<h1>Authenticated workspace</h1>} />
+        <Route path="/workspace/inbox" element={<h1>Intended inbox</h1>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -50,7 +51,10 @@ describe('configured Supabase auth', () => {
     expect(mocks.signUp).toHaveBeenCalledWith({
       email: 'candidate@example.com',
       password: 'long-password',
-      options: { data: { full_name: 'Test Candidate' } },
+      options: {
+        data: { full_name: 'Test Candidate' },
+        emailRedirectTo: expect.stringContaining('/auth/callback?next='),
+      },
     })
     expect(
       screen.queryByText('Authenticated workspace'),
@@ -79,4 +83,53 @@ describe('configured Supabase auth', () => {
       await screen.findByRole('heading', { name: 'Authenticated workspace' }),
     ).toBeInTheDocument()
   })
+})
+
+it('returns to the intended protected destination after login', async () => {
+  mocks.signInWithPassword.mockResolvedValue({
+    data: { session: { user: { id: 'test' } } },
+    error: null,
+  })
+  visit(false, '/?next=%2Fworkspace%2Finbox')
+  await fill()
+  expect(
+    await screen.findByRole('heading', { name: 'Intended inbox' }),
+  ).toBeInTheDocument()
+})
+
+it('rejects an 11-character registration password even on direct form submission', async () => {
+  visit(true)
+  await userEvent.type(screen.getByLabelText('Full name'), 'Candidate')
+  await userEvent.type(
+    screen.getByLabelText('Email address'),
+    'candidate@example.com',
+  )
+  const input = screen.getByLabelText(/Password/)
+  expect(input).toHaveAttribute('minlength', '12')
+  await userEvent.type(input, '12345678901')
+  fireEvent.submit(input.closest('form')!)
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'at least 12 characters',
+  )
+  expect(mocks.signUp).not.toHaveBeenCalled()
+})
+it('accepts a 12-character registration password and sends the exact confirmation destination', async () => {
+  mocks.signUp.mockResolvedValue({ data: { session: null }, error: null })
+  visit(true, '/?next=%2Fworkspace%2Finbox')
+  await userEvent.type(screen.getByLabelText('Full name'), 'Candidate')
+  await userEvent.type(
+    screen.getByLabelText('Email address'),
+    'candidate@example.com',
+  )
+  await userEvent.type(screen.getByLabelText(/Password/), '123456789012')
+  await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
+  expect(mocks.signUp).toHaveBeenCalledWith(
+    expect.objectContaining({
+      password: '123456789012',
+      options: {
+        data: { full_name: 'Candidate' },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=%2Fworkspace%2Finbox`,
+      },
+    }),
+  )
 })

@@ -1,14 +1,18 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
 import { Brand } from '../../components/Brand'
 import { authConfigured, supabase } from '../../lib/supabase'
 import { useAuth } from './AuthProvider'
+import { safeDestination } from './redirects'
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from './passwordPolicy'
 
 export function AuthPage({ register = false }: { register?: boolean }) {
   const { session, loading } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const destination = safeDestination(params.get('next'))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -22,15 +26,20 @@ export function AuthPage({ register = false }: { register?: boolean }) {
     try {
       const email = String(form.get('email')).trim()
       const password = String(form.get('password'))
+      if (register && password.length < MIN_PASSWORD_LENGTH)
+        throw new Error(PASSWORD_LENGTH_MESSAGE)
       const result = register
         ? await supabase.auth.signUp({
             email,
             password,
-            options: { data: { full_name: String(form.get('name')).trim() } },
+            options: {
+              data: { full_name: String(form.get('name')).trim() },
+              emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,
+            },
           })
         : await supabase.auth.signInWithPassword({ email, password })
       if (result.error) throw result.error
-      if (result.data.session) navigate('/workspace', { replace: true })
+      if (result.data.session) navigate(destination, { replace: true })
       else
         setMessage(
           'Check your email to confirm your account, then return here to sign in.',
@@ -51,7 +60,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
         Checking your session…
       </main>
     )
-  if (session) return <Navigate to="/workspace" replace />
+  if (session) return <Navigate to={destination} replace />
   return (
     <div className="auth-layout">
       <aside className="auth-story">
@@ -87,7 +96,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               <strong>Authentication is not configured.</strong>
               <br />
               Account creation and sign-in are unavailable in this development
-              build. You can explore the workspace preview without an account.
+              build. Candidate workspaces require a verified account.
             </div>
           )}
           <form onSubmit={submit}>
@@ -119,12 +128,12 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 name="password"
                 type="password"
                 autoComplete={register ? 'new-password' : 'current-password'}
-                minLength={8}
+                minLength={register ? MIN_PASSWORD_LENGTH : undefined}
                 required
                 disabled={!authConfigured || busy}
               />
               {register && (
-                <span className="small">Use at least 8 characters.</span>
+                <span className="small">{PASSWORD_LENGTH_MESSAGE}</span>
               )}
             </label>
             {error && (
@@ -149,13 +158,20 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             {register
               ? 'Already have an account?'
               : 'New to The Executive Desk?'}{' '}
-            <Link to={register ? '/login' : '/register'}>
+            <Link
+              to={`${register ? '/login' : '/register'}?next=${encodeURIComponent(destination)}`}
+            >
               {register ? 'Sign in' : 'Create an account'}
             </Link>
           </p>
-          <Link className="text-link" to="/workspace">
-            Explore the Phase 1 workspace <ArrowRight size={16} />
+          <Link className="text-link" to="/forgot-password">
+            Forgot your password?
           </Link>
+          <p>
+            <Link className="text-link" to="/verify-email">
+              Resend confirmation email
+            </Link>
+          </p>
           <div className="auth-foot">
             <ShieldCheck size={18} /> No assessment scores or activity are
             generated in this preview.

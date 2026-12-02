@@ -210,7 +210,7 @@ export function Landing() {
               with a proposed 180-minute cumulative active-time allowance.
             </p>
             <Link className="text-link" to="/workspace">
-              Explore the workspace preview <ArrowRight size={17} />
+              Enter your workspace <ArrowRight size={17} />
             </Link>
           </div>
           <ol className="steps">
@@ -260,7 +260,7 @@ export function Landing() {
       <footer className="public-footer">
         <Brand />
         <p>Thoughtful work. Demonstrated.</p>
-        <span>Phase 1 · Foundation preview</span>
+        <span>Workplace simulation · In development</span>
       </footer>
     </div>
   )

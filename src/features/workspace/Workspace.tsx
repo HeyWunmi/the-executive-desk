@@ -11,15 +11,12 @@ import {
   LayoutDashboard,
   ListChecks,
   LockKeyhole,
-  LogOut,
   Menu,
   MessageSquare,
   UserRound,
   X,
 } from 'lucide-react'
 import { Brand } from '../../components/Brand'
-import { useAuth } from '../auth/AuthProvider'
-import { supabase } from '../../lib/supabase'
 import { missions } from './missions'
 const navigation = [
   ['Dashboard', '', LayoutDashboard],
@@ -72,11 +69,11 @@ export function Workspace() {
             Northstar Advisory <span className="header-divider">/</span>{' '}
             Candidate workspace
           </span>
-          <span className="pill">PHASE 1 PREVIEW</span>
+          <span className="pill">WORKSPACE FOUNDATION</span>
         </header>
         <div className="preview-notice">
-          Development preview · Missions, assessment tracking and workplace
-          tools are not yet available. No attempt is recorded.
+          Assessment preview · Missions, assessment tracking and workplace tools
+          are not yet available. No attempt is recorded.
         </div>
         <main id="main-content" className="workspace-main">
           <Outlet />
@@ -319,64 +316,6 @@ export function MissionPlaceholder() {
         <Link className="button primary" to="/workspace">
           Return to dashboard
         </Link>
-      </section>
-    </div>
-  )
-}
-export function Profile() {
-  const { session, loading } = useAuth()
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  async function signOut() {
-    if (!supabase) return
-    setBusy(true)
-    setError('')
-    try {
-      const { error: failure } = await supabase.auth.signOut()
-      if (failure) throw failure
-    } catch {
-      setError('Could not sign out. Please try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="narrow">
-      <p className="eyebrow">YOUR ACCOUNT</p>
-      <h1>Candidate profile</h1>
-      <section className="panel">
-        {loading ? (
-          <p role="status">Checking session…</p>
-        ) : session ? (
-          <>
-            <h2>Signed in</h2>
-            <p>{session.user.email}</p>
-            <p>
-              Profile editing and assessment history are planned for a later
-              phase.
-            </p>
-            <button
-              className="button secondary"
-              disabled={busy}
-              onClick={signOut}
-            >
-              <LogOut size={17} />
-              {busy ? 'Signing out…' : 'Sign out'}
-            </button>
-            {error && <p role="alert">{error}</p>}
-          </>
-        ) : (
-          <>
-            <h2>You’re exploring a public preview.</h2>
-            <p>
-              No candidate account is active. There is no saved assessment
-              progress or personal data in this workspace.
-            </p>
-            <Link className="button primary" to="/login">
-              Go to sign in <ArrowRight size={17} />
-            </Link>
-          </>
-        )}
       </section>
     </div>
   )

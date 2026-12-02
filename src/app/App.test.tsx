@@ -14,8 +14,8 @@ function visit(path: string) {
     </MemoryRouter>,
   )
 }
-describe('Phase 1 routes', () => {
-  it('links registration from the public landing page', async () => {
+describe('public and protected routes', () => {
+  it('links registration from landing', async () => {
     visit('/')
     await userEvent.click(
       screen.getByRole('link', { name: /start your journey/i }),
@@ -24,8 +24,25 @@ describe('Phase 1 routes', () => {
       screen.getByRole('heading', { name: 'Take your seat.' }),
     ).toBeInTheDocument()
   })
+  it.each([
+    '/workspace',
+    '/workspace/profile',
+    '/workspace/missions/1',
+    '/workspace/inbox',
+  ])('blocks anonymous access to %s', (path) => {
+    visit(path)
+    expect(
+      screen.getByRole('heading', { name: 'Welcome back.' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole('navigation', { name: 'Workspace' }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Create an account' }),
+    ).toHaveAttribute('href', `/register?next=${encodeURIComponent(path)}`)
+  })
   it.each(['/login', '/register'])(
-    'does not pretend authentication works at %s',
+    'disables unconfigured auth at %s',
     (path) => {
       visit(path)
       expect(screen.getByRole('status')).toHaveTextContent(
@@ -38,39 +55,11 @@ describe('Phase 1 routes', () => {
       ).toBeDisabled()
     },
   )
-  it('shows five outlines and empty progress, and opens onboarding', async () => {
-    visit('/workspace')
+  it('requires a session for password updates', () => {
+    visit('/reset-password')
+    expect(screen.getByRole('alert')).toHaveTextContent('valid recovery link')
     expect(
-      screen.getAllByRole('link', { name: /view mission outline/i }),
-    ).toHaveLength(5)
-    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '0')
-    await userEvent.click(
-      screen.getByRole('link', { name: /start assessment/i }),
-    )
-    expect(
-      screen.getByRole('heading', { name: 'Meet your executive.' }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/Missions, timers, unexpected events/),
-    ).toBeInTheDocument()
-  })
-  it('rejects unknown mission IDs without showing a mission', () => {
-    visit('/workspace/missions/99')
-    expect(
-      screen.getByRole('heading', { name: 'Mission not found' }),
-    ).toBeInTheDocument()
-  })
-  it('makes anonymous profile status explicit', () => {
-    visit('/workspace/profile')
-    expect(
-      screen.getByText('You’re exploring a public preview.'),
-    ).toBeInTheDocument()
-  })
-  it('has a useful unknown-route fallback', () => {
-    visit('/missing')
-    expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute(
-      'href',
-      '/',
-    )
+      screen.queryByRole('button', { name: 'Save password' }),
+    ).not.toBeInTheDocument()
   })
 })

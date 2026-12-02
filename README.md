@@ -1,10 +1,10 @@
 # The Executive Desk
 
-An AI-powered Virtual Assistant workplace simulation and competency assessment platform. **Phase 1 implements the product foundation only**: a public site, Supabase-ready account interfaces, and a clearly labelled workspace preview. No real assessment, AI integration, scoring, certificates, or candidate activity is generated.
+A workplace simulation and competency assessment platform for Virtual Assistants. Phase 2A adds Supabase email authentication, protected candidate routes, editable candidate profiles and a database foundation to the Phase 1 interface. Missions, timers, AI, grading and certificates are not implemented.
 
-## Local development
+## Development
 
-Use Node.js 24 LTS and npm (validated with Node 24.22.3 and npm 11.19.1).
+Node 24 LTS and npm are required.
 
 ```sh
 npm ci
@@ -12,80 +12,118 @@ cp .env.example .env.local
 npm run dev -- --host 0.0.0.0
 ```
 
-Keep the variables empty to explore the explicit unconfigured authentication state. The workspace is intentionally a **public UI preview**, not a protected candidate portal. It contains no sensitive data. Authenticated sessions come only from Supabase; there is no mock login or local account database.
-
-| Command              | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| `npm run dev`        | Vite development server                      |
-| `npm run lint`       | Oxlint source and test checks                |
-| `npm run typecheck`  | TypeScript project checks                    |
-| `npm test`           | Vitest unit/component tests                  |
-| `npm run test:watch` | Interactive unit tests                       |
-| `npm run test:e2e`   | Playwright desktop and mobile Chromium tests |
-| `npm run build`      | Typecheck and production build into `dist/`  |
-| `npm run preview`    | Serve the production build locally           |
-
-Before browser tests, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to a compatible installed Chromium executable. In the cloud workspace, `/usr/bin/chromium` is available. If npm's default cache is not writable, use `npm --cache /tmp/npm-cache ci`. Tests use port 3000; keep it free. Unit tests mock both configured and unconfigured authentication independently of local credentials.
-
-## Environment variables and authentication
-
-Set these **public browser configuration** variables in `.env.local` or the Cloudflare build environment:
+Set the following in the ignored `.env.local` (never commit credentials):
 
 ```dotenv
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-public-publishable-key
+VITE_SUPABASE_URL=https://swvmiyztuxjfhdhbunts.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=<your Supabase publishable key>
 ```
 
-A Supabase project with email/password sign-up enabled is required for real registration and login. Configure the Supabase Auth Site URL and allowed redirect URLs for the development and production origins. With email confirmation enabled, registration asks the candidate to confirm their email; it does not claim they are signed in until Supabase returns a session. Session restoration and sign-out are supported. Missing configuration disables submission and explains the limitation. Never put service-role credentials, database passwords, or OpenAI keys in `VITE_` variables: Vite embeds these into public assets.
+The existing Supabase client reads these from Vite's environment. In development, restart Vite after changing them. For Cloudflare Pages, configure them in the build environment and rebuild: Vite embeds public configuration at build time, not dynamically at request time. A publishable key is browser-safe; database passwords, secret/service-role keys and OpenAI credentials must never use a `VITE_` name or appear in source control.
 
-No database schema is needed in Phase 1: only Supabase Auth is used. Before adding candidate data, introduce versioned PostgreSQL migrations, RLS ownership policies, server-side authorisation, and protected routes. Browser route guards alone are not a security boundary. Hidden assessment rules and scoring must remain server-side. Real Supabase connectivity requires credentials and has not been validated by the mock tests.
+Without configuration, authentication submission is disabled with a clear message. Candidate workspace routes always require a Supabase session; there is no anonymous workspace or mock login. An actual configured project and the migration below are required for profiles to load and save.
 
-## Architecture
+## Apply the database migration
+
+Migration: [`supabase/migrations/202612020001_auth_foundation.sql`](supabase/migrations/202612020001_auth_foundation.sql).
+
+Apply once to the correct project **before testing registration**. This is a versioned initial migration, not an idempotent setup script. Do not rerun it after successful application.
+
+### Supabase Dashboard (no local database credentials needed)
+
+1. Open project `swvmiyztuxjfhdhbunts` in Supabase Dashboard.
+2. Open **SQL Editor → New query**.
+3. Copy the entire migration file, including `begin;` and `commit;`, into the editor.
+4. Run as the project database administrator. Confirm success; the transaction rolls back on failure.
+5. In Table Editor, verify `candidate_profiles`, `assessment_attempts` and `assessment_action_events` exist and RLS is enabled. Existing Auth users should have profiles; new Auth signups create profiles through a trigger.
+6. Record this migration as applied in your deployment change log. Dashboard execution does not populate the CLI migration history automatically.
+
+Alternatively, if using Supabase CLI migration management from the start:
+
+```sh
+npx supabase login
+npx supabase link --project-ref swvmiyztuxjfhdhbunts
+npx supabase db push --dry-run
+npx supabase db push
+```
+
+Use the CLI's secure prompts or supported environment settings; never place secrets in committed files. Review the dry-run against the correct project. Choose one application method. If adopting CLI after Dashboard execution, reconcile the remote migration history first using `supabase migration repair 202612020001 --status applied` only after verifying the exact migration has already succeeded; do not run it a second time. Hosted migration application has not been performed as part of this change.
+
+## Supabase Auth settings
+
+Under **Authentication** in the project Dashboard:
+
+1. Enable email/password provider and public sign-ups. Enable **Confirm email**. Configure password policy (set the Supabase minimum password length to 12 characters to match registration and password reset).
+2. Set **Site URL** to the final application origin. During local testing, use the origin you actually open, for example `http://localhost:5173`.
+3. Add allowed redirect URLs for that origin:
+   - `http://localhost:5173/auth/callback**` (the callback can include a `next` query)
+   - `http://localhost:5173/reset-password`
+     Add equivalent URLs for the exact production and approved preview origins. If using port 3000, add those exact origins too. Avoid broad production domain wildcards.
+4. Keep the confirmation, recovery and signup email templates using Supabase's `{{ .ConfirmationURL }}` link so Auth can verify the token and redirect to the requested page.
+5. Configure production SMTP, sender identity and appropriate email rate limits before public use. Default development email delivery restrictions can prevent emails reaching arbitrary candidates.
+
+Registration sends a confirmation email when confirmation is enabled; an unverified signup does not unlock the workspace. `/verify-email` can resend confirmation. Supabase consumes verification/recovery tokens through its configured redirect flow; `/auth/callback` handles missing/expired links and preserves safe workspace destinations. Recovery email opens `/reset-password`; an active recovery session can update its password. Signed-in users can also update their own password there, subject to Supabase's policy. Session restoration and sign-out are handled by the auth provider.
+
+### Live acceptance checklist (requires project configuration)
+
+- Register two separate candidate accounts; confirm both email links. Verify profile triggers created each account's profile.
+- Open a protected deep link while signed out; log in and verify return to that route. Refresh and verify session restoration, then sign out and confirm protected content disappears.
+- Update each account's full/certificate name and refresh to verify persistence.
+- Use forgot-password; open the received recovery link, save a new password, sign out, then sign in with the new password. Test expired/reused links and provider errors.
+- With each candidate's normal authenticated JWT, query the tables: only their records should be returned. Cross-account reads should be empty, while assessment inserts/updates/deletes and profile timestamp/ID changes should fail. Do not use an administrator/service-role credential for this check.
+
+## Database security and future API boundary
+
+All three tables enable RLS. Anonymous users have no table privileges. Authenticated users can read only their own profile and attempts, and action events belonging to their own attempts. Candidates can update only `full_name` and `certificate_name`; column-level grants block ownership/timestamp changes. Profile timestamps are controlled by a trigger. The `update_candidate_profile` RPC is security-invoker and derives identity from `auth.uid()` with no candidate ID argument. Profile creation is a narrowly scoped security-definer Auth trigger with a fixed empty search path. Metadata is treated as untrusted display text, never roles or entitlements.
+
+Candidates have no INSERT/UPDATE/DELETE permission on attempts or events. No assessment mutation endpoint is exposed in this phase. Trusted future Cloudflare API operations must validate the bearer token using Supabase Auth, derive the subject from that verified token, check attempt ownership and permitted transitions, validate scenario/action inputs, and derive authoritative timestamps server-side. Never trust candidate IDs, status, elapsed time or completion claims in request bodies. A service-role key belongs only in server-side secret storage, never browser code; the service role bypasses RLS, so authorization checks are mandatory before its use.
+
+Event payloads currently represent candidate-visible evidence. Do not store private grading rules, model prompts, answers or reviewer notes in these readable rows. Add a separate server-only schema/table for future privileged data. PostgreSQL constraints enforce nonnegative active time and basic timestamp/status consistency, but mission sequencing, entitlement, cumulative-time enforcement, idempotency and grading remain future trusted-server responsibilities.
+
+## Commands and tests
+
+| Command                | Purpose                                         |
+| ---------------------- | ----------------------------------------------- |
+| `npm run dev`          | Vite development server                         |
+| `npm run lint`         | Oxlint source/tests                             |
+| `npm run typecheck`    | Strict TypeScript checks                        |
+| `npm test`             | Component/auth tests and executed SQL/RLS tests |
+| `npm run test:watch`   | Interactive Vitest                              |
+| `npm run test:e2e`     | Desktop and mobile Chromium browser checks      |
+| `npm run build`        | Production build into `dist/`                   |
+| `npm run preview`      | Serve production output                         |
+| `npm run format:check` | Prettier verification                           |
+
+For browser tests, run `npx playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium` when using the installed cloud browser. The test server uses port 3000. If the npm cache is not writable, use `npm --cache /tmp/npm-cache ci`.
+
+SQL tests execute the actual migration in PGlite (PostgreSQL compiled to WASM) with minimal Supabase auth schema/roles. They exercise real grants, RLS, cross-account reads, RPCs, triggers, blocked sensitive writes and constraints. They do not validate hosted Supabase infrastructure, PostgREST, email delivery or production credentials. Auth component tests mock the Supabase SDK; browser tests validate public routes and anonymous access rejection. GitHub Actions runs lint, typecheck, tests, build and browser tests.
+
+## Architecture and routes
 
 ```text
 src/
-  app/                   Router, route focus/title handling, route tests
-  components/            Shared branding (extend with reusable UI primitives)
+  app/                    Router and route tests
+  components/             Shared UI
+  data/                   Profile RPC/read adapters, read-only attempt adapter, SQL policy tests
   features/
-    Landing.tsx          Public product experience
-    auth/                Auth provider, registration/login and auth tests
-    workspace/           Shell, dashboard, onboarding, tool/mission placeholders
-      missions.ts        Public mission outlines only; no scoring rules
-  lib/supabase.ts         Environment-gated Supabase client
-  test/setup.ts          DOM test setup
-  main.tsx               Application providers and entry point
-  styles.css             Tailwind v4, design tokens, responsive component styles
-public/
-  _redirects             Cloudflare Pages SPA route fallback
-  _headers               Basic static security headers
-tests/                  Playwright browser journeys
+    auth/                 Session provider, protected-route guard, login/signup, recovery/verification
+    profile/              Candidate profile editor
+    workspace/            Existing shell, dashboard, onboarding, future mission outlines
+    Landing.tsx           Public landing page
+  lib/supabase.ts          Environment-gated client
+  test/                   Test setup
+supabase/migrations/      Versioned database schema and RLS
+public/                   Cloudflare Pages SPA redirects and security headers
+tests/                    Playwright checks
+.github/workflows/        CI
 ```
 
-React + Vite + TypeScript; React Router for navigation; Tailwind CSS v4 through the Vite plugin; Lucide icons; Supabase Auth client; Vitest/Testing Library and Playwright. The design uses deep navy `#172338`, warm ivory `#FAF8F3`, and muted gold `#C8AE7E`. Fonts use system sans-serif and Georgia without third-party font requests. Keyboard focus, labelled fields, mobile navigation, route focus, reduced-motion support, and clear empty states are included.
+Public routes: `/`, `/register`, `/login`, `/forgot-password`, `/verify-email`, `/reset-password`, `/auth/callback` (password changes still require a valid session).
 
-## Routes
+Protected routes: `/workspace`, `/workspace/onboarding`, `/workspace/inbox`, `/workspace/calendar`, `/workspace/chat`, `/workspace/tasks`, `/workspace/documents`, `/workspace/profile`, `/workspace/missions/:missionId`.
 
-| Route                                                   | Screen                                                                           |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `/`                                                     | Public landing page                                                              |
-| `/register`, `/login`                                   | Registration and sign-in                                                         |
-| `/workspace`                                            | Candidate dashboard preview; five mission outlines; empty progress               |
-| `/workspace/onboarding`                                 | Introduction to Daniel Okafor, Managing Director of fictional Northstar Advisory |
-| `/workspace/inbox`                                      | Email placeholder                                                                |
-| `/workspace/calendar`                                   | Scheduling placeholder                                                           |
-| `/workspace/chat`                                       | Executive conversation placeholder                                               |
-| `/workspace/tasks`                                      | Task management placeholder                                                      |
-| `/workspace/documents`                                  | Document placeholder                                                             |
-| `/workspace/profile`                                    | Current session or anonymous preview state; real sign-out when authenticated     |
-| `/workspace/missions/1` through `/workspace/missions/5` | Future mission outlines; no mission implementation                               |
-| Any unknown route / mission ID                          | Clear not-found state and return link                                            |
+The original navy/ivory/gold design, responsive navigation and labelled empty states remain. Start Assessment opens onboarding only; no attempt or timer is created. Dashboard progress is an explicit unimplemented assessment state, not fabricated activity.
 
-“Start Assessment” opens onboarding only, with that limitation stated next to the action. No attempt is created, no timer runs, and no progress persists. The proposed 180-minute cumulative active-time limit is informational until a later backend phase. Mission outlines can be inspected in any order in the preview; real sequential unlocking will require authoritative backend state.
+## Cloudflare
 
-## Cloudflare hosting
-
-Deploy as a Cloudflare Pages project with build command `npm run build` and output directory `dist`. Use Node 24 and set the public Supabase variables before building. `public/_redirects` provides deep-link SPA fallback. No deployment is performed by this repository. No server-side functions are needed for Phase 1. Add Cloudflare server-side API functions for future assessment control and OpenAI requests, with secrets held on the server. Do not implement scoring or trusted entitlement checks in the client.
-
-## Scope and next phases
-
-First assessment free is the intended product policy; entitlement enforcement, sequential mission execution, active-time tracking, controlled events, evidence capture, administrator review, AI voice/conversation, and verifiable certificates remain unimplemented. Certificates must only be issued after passing. No fake scores, progress, candidate messages, or activity are seeded. The landing illustration is decorative and explicitly labelled as a preview.
+Cloudflare Pages build command: `npm run build`; output: `dist`; Node: 24. Set the public Supabase environment variables before building. `_redirects` supports client-side deep links. No deployment or hosted database changes are performed by this repository. OpenAI, server-side assessment functions, five mission implementations and certificates remain out of scope.
