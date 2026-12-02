@@ -53,7 +53,7 @@ Use the CLI's secure prompts or supported environment settings; never place secr
 
 Under **Authentication** in the project Dashboard:
 
-1. Enable email/password provider and public sign-ups. Enable **Confirm email**. Configure password policy (the UI requires at least 8 characters).
+1. Enable email/password provider and public sign-ups. Enable **Confirm email**. Configure password policy (set the Supabase minimum password length to 12 characters to match registration and password reset).
 2. Set **Site URL** to the final application origin. During local testing, use the origin you actually open, for example `http://localhost:5173`.
 3. Add allowed redirect URLs for that origin:
    - `http://localhost:5173/auth/callback**` (the callback can include a `next` query)

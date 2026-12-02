@@ -6,6 +6,7 @@ import { Brand } from '../../components/Brand'
 import { authConfigured, supabase } from '../../lib/supabase'
 import { useAuth } from './AuthProvider'
 import { safeDestination } from './redirects'
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from './passwordPolicy'
 
 export function AuthPage({ register = false }: { register?: boolean }) {
   const { session, loading } = useAuth()
@@ -25,6 +26,8 @@ export function AuthPage({ register = false }: { register?: boolean }) {
     try {
       const email = String(form.get('email')).trim()
       const password = String(form.get('password'))
+      if (register && password.length < MIN_PASSWORD_LENGTH)
+        throw new Error(PASSWORD_LENGTH_MESSAGE)
       const result = register
         ? await supabase.auth.signUp({
             email,
@@ -125,12 +128,12 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 name="password"
                 type="password"
                 autoComplete={register ? 'new-password' : 'current-password'}
-                minLength={8}
+                minLength={register ? MIN_PASSWORD_LENGTH : undefined}
                 required
                 disabled={!authConfigured || busy}
               />
               {register && (
-                <span className="small">Use at least 8 characters.</span>
+                <span className="small">{PASSWORD_LENGTH_MESSAGE}</span>
               )}
             </label>
             {error && (

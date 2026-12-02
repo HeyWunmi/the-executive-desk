@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { supabase, authConfigured } from '../../lib/supabase'
 import { useAuth } from './AuthProvider'
 import { safeDestination } from './redirects'
+import { MIN_PASSWORD_LENGTH, PASSWORD_LENGTH_MESSAGE } from './passwordPolicy'
 export function AuthCallback() {
   const { session, loading, error } = useAuth()
   const [params] = useSearchParams()
@@ -50,6 +51,9 @@ export function EmailActionPage({
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const reset = kind === 'reset'
+  const [params] = useSearchParams()
+  const hash = new URLSearchParams(window.location.hash.slice(1))
+  const invalidRecovery = reset && (params.has('error') || hash.has('error'))
   const title = reset
     ? 'Choose a new password'
     : kind === 'verify'
@@ -64,6 +68,12 @@ export function EmailActionPage({
     setBusy(true)
     try {
       if (reset) {
+        if (!session || invalidRecovery)
+          throw new Error(
+            'Open a valid recovery link before resetting your password.',
+          )
+        if (String(data.get('password')).length < MIN_PASSWORD_LENGTH)
+          throw new Error(PASSWORD_LENGTH_MESSAGE)
         if (data.get('password') !== data.get('confirm'))
           throw new Error('Passwords must match.')
         const { error: failure } = await supabase.auth.updateUser({
@@ -114,7 +124,7 @@ export function EmailActionPage({
         )}
         {loading ? (
           <p role="status">Checking your session…</p>
-        ) : reset && !session ? (
+        ) : reset && (!session || invalidRecovery) ? (
           <>
             <p role="alert">
               Open a valid recovery link from your email before choosing a new
@@ -135,10 +145,11 @@ export function EmailActionPage({
                     type="password"
                     autoComplete="new-password"
                     required
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     disabled={busy || !authConfigured}
                   />
                 </label>
+                <p className="small">{PASSWORD_LENGTH_MESSAGE}</p>
                 <label>
                   Confirm new password
                   <input
@@ -146,7 +157,7 @@ export function EmailActionPage({
                     type="password"
                     autoComplete="new-password"
                     required
-                    minLength={8}
+                    minLength={MIN_PASSWORD_LENGTH}
                     disabled={busy || !authConfigured}
                   />
                 </label>
