@@ -4,6 +4,7 @@
   --color-white: #ffffff;
   --color-plum: #30253f;
   --color-burgundy: #5b0a2b;
+  --color-burgundy-hover: #821640;
   --color-mauve: #a4557a;
   --color-lavender: #a58acb;
   --color-champagne: #d4a25a;
@@ -102,7 +103,7 @@ main:focus {
   line-height: 1.4;
 }
 .brand-logo {
-  width: 76px;
+  width: 96px;
   height: auto;
   object-fit: contain;
   flex-shrink: 0;
@@ -116,10 +117,10 @@ main:focus {
 .brand-name {
   font-size: 17px;
   font-weight: 750;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 .brand-parent {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0;
   color: var(--color-muted);
@@ -158,11 +159,13 @@ main:focus {
   transform: translateY(-1px);
 }
 .primary {
-  background: var(--color-plum);
+  background: var(--color-burgundy);
   color: #fff;
 }
 .primary:hover:not(:disabled) {
-  background: var(--color-plum);
+  background: var(--color-burgundy-hover);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .secondary {
   background: transparent;
@@ -1352,13 +1355,7 @@ em {
   font-weight: 650;
   color: var(--color-burgundy);
 }
-.primary {
-  background: var(--color-burgundy);
-  color: white;
-}
-.primary:hover:not(:disabled) {
-  background: #450820;
-}
+
 .secondary:hover:not(:disabled) {
   background: var(--color-surface);
   border-color: var(--color-mauve);
@@ -1545,7 +1542,7 @@ input:focus-visible {
     padding-inline: 24px;
   }
   .brand-logo {
-    width: 62px;
+    width: 84px;
   }
   .brand-name {
     font-size: 15px;
@@ -1613,5 +1610,27 @@ input:focus-visible {
   }
   .floating-note {
     padding: 12px;
+  }
+}
+
+/* Explicit light foregrounds protect contrast on dark navigation surfaces. */
+.sidebar nav a:not(.active),
+.mini-nav {
+  color: #ffffff;
+}
+.sidebar nav a svg,
+.mini-nav svg {
+  stroke: currentColor;
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .public-header .brand {
+    gap: 14px;
+  }
+  .public-header .brand-name {
+    font-size: 16px;
+  }
+  .public-header .brand-parent {
+    font-size: 10.5px;
   }
 }

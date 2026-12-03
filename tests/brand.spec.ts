@@ -43,6 +43,17 @@ test('NovaSync assets, typography, white surfaces, keyboard focus and contrast',
     ),
   ).toBeTruthy()
   const cta = page.getByRole('link', { name: 'Start your journey' })
+  await expect(cta).toHaveCSS('background-color', 'rgb(91, 10, 43)')
+  await cta.hover()
+  await expect(cta).toHaveCSS('background-color', 'rgb(130, 22, 64)')
+  await expect(cta).toHaveCSS('text-decoration-line', 'underline')
+  const bounds = await logo.boundingBox()
+  expect(bounds!.width).toBeGreaterThanOrEqual(84)
+  expect(bounds!.width / bounds!.height).toBeCloseTo(705 / 520, 1)
+  await expect(page.locator('.mini-nav')).toHaveCSS(
+    'color',
+    'rgb(255, 255, 255)',
+  )
   await cta.focus()
   await expect(cta).toBeFocused()
   await page.keyboard.press('Tab')
