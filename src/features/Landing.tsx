@@ -139,9 +139,9 @@ export function Landing() {
         <div className="principles">
           <span>MORE THAN WHAT YOU KNOW.</span>
           <strong>How you prioritise.</strong>
-          <span className="gold-dot">✦</span>
+          <span className="champagne-dot">✦</span>
           <strong>How you communicate.</strong>
-          <span className="gold-dot">✦</span>
+          <span className="champagne-dot">✦</span>
           <strong>How you adapt.</strong>
         </div>
         <section id="experience" className="experience section-space">
@@ -252,14 +252,14 @@ export function Landing() {
             <h2>Pull up a chair.</h2>
             <p>The next step in your virtual assistant journey starts here.</p>
           </div>
-          <Link className="button gold" to="/register">
+          <Link className="button primary" to="/register">
             Create your account <ChevronRight size={18} />
           </Link>
         </section>
       </main>
       <footer className="public-footer">
         <Brand />
-        <p>Thoughtful work. Demonstrated.</p>
+        <p>Think beyond the tool.</p>
         <span>Workplace simulation · In development</span>
       </footer>
     </div>

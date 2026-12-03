@@ -127,3 +127,11 @@ The original navy/ivory/gold design, responsive navigation and labelled empty st
 ## Cloudflare
 
 Cloudflare Pages build command: `npm run build`; output: `dist`; Node: 24. Set the public Supabase environment variables before building. `_redirects` supports client-side deep links. No deployment or hosted database changes are performed by this repository. OpenAI, server-side assessment functions, five mission implementations and certificates remain out of scope.
+
+## NovaSync visual identity
+
+The Executive Desk is a NovaSync Solutions product. Shared brand tokens live in `src/styles.css`: white surfaces, midnight plum text/navigation, burgundy actions, rose mauve accents, lavender highlights and minimal champagne decoration. Plus Jakarta Sans is self-hosted through `@fontsource-variable/plus-jakarta-sans`; no Google Fonts request is required.
+
+`src/components/Brand.tsx` uses the approved `public/novasync-official-logo-cropped.png` exactly as supplied on main (705 × 520), preserving its light background, proportions and colours. The brief's `public/novasync-logo.png` filename was not present; no replacement artwork or favicon was generated. The shared component provides the product/parent-company hierarchy across the header, footer and workspace. Authentication screens retain the parent attribution on mobile.
+
+Playwright includes axe WCAG A/AA checks on public/auth screens, logo loading, self-hosted font and white-background assertions, keyboard focus and mobile overflow checks. Protected routes and Supabase/RLS logic remain unchanged. Dashboard visual review uses the existing empty-state components in a temporary local harness, not fabricated candidate data or a public authentication bypass.

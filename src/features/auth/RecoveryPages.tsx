@@ -115,6 +115,7 @@ export function EmailActionPage({
   return (
     <main id="main-content" className="auth-main">
       <div className="auth-form">
+        <p className="product-signature">A NovaSync Solutions product</p>
         <p className="eyebrow">YOUR ACCOUNT</p>
         <h1>{title}</h1>
         {!authConfigured && (

@@ -87,7 +87,7 @@ export function Dashboard() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">YOUR EXECUTIVE JOURNEY</p>
+          <p className="eyebrow">A NovaSync Solutions product</p>
           <h1>A place to prove your potential.</h1>
           <p>Five missions. One workplace. A chance to show how you work.</p>
         </div>
@@ -100,7 +100,7 @@ export function Dashboard() {
           <p>
             Meet Daniel, get to know your workplace, and see what lies ahead.
           </p>
-          <Link to="/workspace/onboarding" className="button gold">
+          <Link to="/workspace/onboarding" className="button primary">
             Start Assessment <ArrowRight size={18} />
           </Link>
           <p className="small">

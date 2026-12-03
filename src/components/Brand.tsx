@@ -1,16 +1,21 @@
 import { Link } from 'react-router-dom'
-import { PanelsTopLeft } from 'lucide-react'
 export function Brand() {
   return (
-    <Link className="brand" to="/" aria-label="The Executive Desk home">
-      <span className="brand-icon">
-        <PanelsTopLeft size={22} />
-      </span>
-      <span>
-        THE EXECUTIVE
-        <span className="brand-bottom">
-          DESK<span className="brand-dot">.</span>
-        </span>
+    <Link
+      className="brand"
+      to="/"
+      aria-label="The Executive Desk home — a NovaSync Solutions product"
+    >
+      <img
+        className="brand-logo"
+        src="/novasync-official-logo-cropped.png"
+        alt="NovaSync Solutions"
+        width="705"
+        height="520"
+      />
+      <span className="brand-copy">
+        <span className="brand-name">The Executive Desk</span>
+        <span className="brand-parent">A NovaSync Solutions product</span>
       </span>
     </Link>
   )
