@@ -84,6 +84,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           <ArrowLeft size={16} /> Back to home
         </Link>
         <div className="auth-form">
+          <p className="product-signature">A NovaSync Solutions product</p>
           <p className="eyebrow">THE EXECUTIVE DESK</p>
           <h1>{register ? 'Take your seat.' : 'Welcome back.'}</h1>
           <p>
