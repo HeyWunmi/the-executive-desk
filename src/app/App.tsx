@@ -1,3 +1,4 @@
+import { Assessment } from '../features/assessment/Assessment'
 import { useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Landing } from '../features/Landing'
@@ -57,13 +58,16 @@ export function App() {
           <Route path="/workspace" element={<Workspace />}>
             <Route index element={<Dashboard />} />
             <Route path="onboarding" element={<Onboarding />} />
-            {['inbox', 'calendar', 'chat', 'tasks', 'documents'].map((tool) => (
+            {['calendar', 'chat', 'documents'].map((tool) => (
               <Route
                 key={tool}
                 path={tool}
                 element={<ToolPlaceholder tool={tool} />}
               />
             ))}
+            <Route path="inbox" element={<Assessment />} />
+            <Route path="tasks" element={<Assessment tasksOnly />} />
+            <Route path="missions/1" element={<Assessment />} />
             <Route path="profile" element={<Profile />} />
             <Route
               path="missions/:missionId"

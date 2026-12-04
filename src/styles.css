@@ -1631,3 +1631,130 @@ input:focus-visible {
     display: block;
   }
 }
+
+/* Functional assessment workspace */
+.assessment h1 {
+  font-size: 30px;
+  margin-bottom: 16px;
+}
+.assessment button:not(.primary) {
+  border: 1px solid var(--color-line);
+  background: white;
+  color: #30253f;
+  border-radius: 4px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+.assessment button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.assessment-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 20px 0;
+}
+.assessment-toolbar [aria-pressed='true'] {
+  border-color: #5b0a2b;
+  background: #f5edf3;
+}
+.executive-instructions,
+.submission-panel {
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  margin: 20px 0;
+}
+.executive-instructions summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.inbox-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.7fr);
+  gap: 24px;
+  align-items: start;
+}
+.message-list {
+  display: grid;
+  gap: 8px;
+  max-height: 850px;
+  overflow: auto;
+}
+.message-list button {
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.message-list button.selected {
+  border-color: #5b0a2b;
+  background: #f5edf3;
+}
+.message-list span,
+.message-list small {
+  font-size: 12px;
+}
+.mail-detail {
+  padding: 20px;
+  border: 1px solid var(--color-line);
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.mail-detail h2 {
+  font-size: 22px;
+}
+.mail-body {
+  white-space: pre-wrap;
+  margin: 24px 0;
+  line-height: 1.8;
+}
+.assessment form {
+  margin-top: 24px;
+}
+.assessment label {
+  display: block;
+  margin: 12px 0;
+}
+.assessment input:not([type='checkbox']),
+.assessment textarea,
+.assessment select {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #81758c;
+  border-radius: 4px;
+  background: white;
+  color: #30253f;
+}
+.task-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border-bottom: 1px solid var(--color-line);
+}
+@media (max-width: 760px) {
+  .inbox-layout {
+    grid-template-columns: 1fr;
+  }
+  .message-list {
+    max-height: 320px;
+  }
+  .mail-detail {
+    padding: 16px;
+  }
+  .assessment-toolbar {
+    align-items: stretch;
+  }
+  .assessment h1 {
+    font-size: 26px;
+  }
+}
+.assessment .welcome-card {
+  display: block;
+}
+.assessment .welcome-card p {
+  max-width: 70ch;
+}

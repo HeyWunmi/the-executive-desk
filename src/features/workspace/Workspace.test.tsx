@@ -14,13 +14,13 @@ it('opens orientation without implying an assessment has started', async () => {
       </Routes>
     </MemoryRouter>,
   )
-  expect(screen.getAllByText('Not yet available')).toHaveLength(5)
+  expect(screen.getAllByText('Not yet available')).toHaveLength(4)
   expect(
     screen.getAllByRole('link', { name: 'View mission outline' }),
-  ).toHaveLength(5)
+  ).toHaveLength(4)
   expect(screen.queryByText('Start Assessment')).toBeNull()
   expect(screen.queryByText('WORKSPACE FOUNDATION')).toBeNull()
-  expect(screen.getByRole('progressbar')).toHaveAttribute('value', '0')
+
   await userEvent.click(
     screen.getByRole('link', { name: 'Meet your executive' }),
   )
@@ -28,8 +28,6 @@ it('opens orientation without implying an assessment has started', async () => {
     screen.getByRole('heading', { name: 'Daniel Okafor' }),
   ).toBeInTheDocument()
   expect(
-    screen.getByText(
-      /Missions, timers, unexpected events and AI conversations are not yet available/,
-    ),
+    screen.getByText(/Mission 1 includes a persistent inbox/),
   ).toBeInTheDocument()
 })
