@@ -135,3 +135,7 @@ The Executive Desk is a NovaSync Solutions product. Shared brand tokens live in 
 `src/components/Brand.tsx` uses the approved `public/novasync-official-logo-cropped.png` exactly as supplied on main (705 × 520), preserving its light background, proportions and colours. The brief's `public/novasync-logo.png` filename was not present; no replacement artwork or favicon was generated. The shared component provides the product/parent-company hierarchy across the header, footer and workspace. Authentication screens retain the parent attribution on mobile.
 
 Playwright includes axe WCAG A/AA checks on public/auth screens, logo loading, self-hosted font and white-background assertions, keyboard focus and mobile overflow checks. Protected routes and Supabase/RLS logic remain unchanged. Dashboard visual review uses the existing empty-state components in a temporary local harness, not fabricated candidate data or a public authentication bypass.
+
+## Phase 3 assessment engine
+
+Mission 1 now supports a persistent simulated inbox, three server-assigned scenarios, controlled workplace updates and submission for human review. See [deployment, timing/security policy, rubric and acceptance checklist](docs/assessment/PHASE_3.md). Apply `202612040001_assessment_engine.sql` before deploying this UI. Authentication and profile flows are unchanged. Missions 2–5, automated competency grades and certificates remain unavailable.
