@@ -36,7 +36,7 @@ export function AssessmentProgress() {
             {!data
               ? 'Not started'
               : data.status === 'submitted'
-                ? 'Mission 1 submitted · awaiting review'
+                ? 'Mission 1 submitted · evaluation pending'
                 : 'Mission 1 in progress'}
           </p>
           <progress
@@ -46,7 +46,8 @@ export function AssessmentProgress() {
           />
           <p>
             {data ? Math.floor(data.active_seconds / 60) : 0} active minutes
-            used of 180. Missions 2–5 are not yet available.
+            used of {data ? Math.floor(data.global_limit_seconds / 60) : 180}.
+            Missions 2–5 are not yet available.
           </p>
         </>
       )}

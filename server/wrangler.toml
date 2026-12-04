@@ -1,0 +1,9 @@
+name = "executive-desk-evaluator"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+[triggers]
+crons = ["*/2 * * * *"]
+[vars]
+EVALUATION_ENABLED = "false"
+# Set SUPABASE_URL and OPENAI_MODEL for the chosen deployment.
+# Secrets: SUPABASE_SERVICE_ROLE_KEY, OPENAI_API_KEY (never VITE_*).

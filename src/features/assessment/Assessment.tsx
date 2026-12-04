@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Countdown } from './Countdown'
 import { command, type Assessment as Snapshot } from './api'
 export function Assessment({
   tasksOnly = false,
@@ -20,17 +21,19 @@ export function Assessment({
     [mode, setMode] = useState('reply'),
     [task, setTask] = useState(''),
     [confirm, setConfirm] = useState(false)
+  const [ownsTab, setOwnsTab] = useState(!navigator.locks)
   const current = useRef<Snapshot | null>(null),
     inFlight = useRef(false),
     lastInput = useRef(Date.now()),
-    dirty = useRef(false)
+    dirty = useRef(false),
+    autoSaveFailed = useRef(false)
   const accept = useCallback((next: Snapshot | null) => {
     current.current = next
     setData(next)
   }, [])
   const run = useCallback(
     async (action: string, extra: Record<string, unknown> = {}) => {
-      if (inFlight.current) return false
+      if (inFlight.current || (!ownsTab && action !== 'load')) return false
       inFlight.current = true
       setBusy(true)
       setError('')
@@ -50,13 +53,14 @@ export function Assessment({
             expired
               ? 'The time allowance has ended. Previously saved work was submitted; no further changes were applied.'
               : action === 'submit'
-                ? 'Submitted for review.'
+                ? 'Submitted for evaluation.'
                 : action === 'pause'
                   ? 'Paused. Saved changes are safe.'
                   : 'Saved to your assessment.',
           )
-        return true
+        return !expired
       } catch (e) {
+        setNotice(action === 'draft' ? 'Draft changes are not saved.' : '')
         if (
           e instanceof Error &&
           /Session paused or expired/.test(e.message) &&
@@ -75,11 +79,48 @@ export function Assessment({
         setLoading(false)
       }
     },
-    [accept, execute],
+    [accept, execute, ownsTab],
   )
   useEffect(() => {
-    void run('load')
-  }, [run])
+    if (ownsTab) void run('load')
+  }, [run, ownsTab])
+  useEffect(() => {
+    if (!navigator.locks) return
+    let release: () => void = () => {}
+    let acquired = false
+    const controller = new AbortController()
+    const waiting = window.setTimeout(() => {
+      if (!acquired) {
+        setLoading(false)
+        setError(
+          'Another tab is editing this assessment. Close its assessment page to continue here.',
+        )
+      }
+    }, 300)
+    void navigator.locks
+      .request(
+        'executive-desk-assessment-tab',
+        { signal: controller.signal },
+        async () => {
+          acquired = true
+          clearTimeout(waiting)
+          setError('')
+          setOwnsTab(true)
+          await new Promise<void>((resolve) => {
+            release = resolve
+          })
+        },
+      )
+      .catch((e) => {
+        if (e.name !== 'AbortError')
+          setError('Tab coordination unavailable. Close this page and retry.')
+      })
+    return () => {
+      clearTimeout(waiting)
+      controller.abort()
+      release()
+    }
+  }, [])
   useEffect(() => {
     const input = () => {
       lastInput.current = Date.now()
@@ -92,9 +133,26 @@ export function Assessment({
     }
     window.addEventListener('keydown', input)
     window.addEventListener('pointerdown', input)
+    const navigate = (e: MouseEvent) => {
+      if (
+        dirty.current &&
+        (e.target as Element)?.closest('a[href]') &&
+        !window.confirm(
+          'Your draft has unsaved changes. Leave and discard them?',
+        )
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
     window.addEventListener('beforeunload', guard)
+    document.addEventListener('click', navigate, true)
     const timer = window.setInterval(() => {
-      if (current.current?.token && current.current.status === 'in_progress') {
+      if (
+        ownsTab &&
+        current.current?.token &&
+        current.current.status === 'in_progress'
+      ) {
         void run(
           document.hidden || Date.now() - lastInput.current > 120000
             ? 'pause'
@@ -107,8 +165,9 @@ export function Assessment({
       window.removeEventListener('keydown', input)
       window.removeEventListener('pointerdown', input)
       window.removeEventListener('beforeunload', guard)
+      document.removeEventListener('click', navigate, true)
     }
-  }, [run])
+  }, [run, ownsTab])
   const message = data?.state.messages.find((m) => m.id === selected)
   function open(id: string) {
     if (
@@ -130,13 +189,28 @@ export function Assessment({
     dirty.current = false
     if (data?.token) void run('read', { message_id: id, value: true })
   }
-  const editable = !!data?.token && data.status === 'in_progress' && !busy
+  const editable =
+    ownsTab && !!data?.token && data.status === 'in_progress' && !busy
   async function save(action: string) {
     if (await run(action, { message_id: selected, body, recipient, mode })) {
+      autoSaveFailed.current = false
       dirty.current = false
       if (action === 'send') setBody('')
     }
   }
+  useEffect(() => {
+    if (!editable || !dirty.current || autoSaveFailed.current || !selected)
+      return
+    const timer = window.setTimeout(() => {
+      void run('draft', { message_id: selected, body, recipient, mode }).then(
+        (ok) => {
+          if (ok) dirty.current = false
+          else autoSaveFailed.current = true
+        },
+      )
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [body, recipient, mode, selected, editable, run])
   if (loading) return <p role="status">Loading your assessment…</p>
   return (
     <section className="assessment">
@@ -145,7 +219,10 @@ export function Assessment({
         <div role="alert" className="notice">
           {error}{' '}
           <button
-            onClick={() => void run('load')}
+            onClick={() => {
+              if (!ownsTab) window.location.reload()
+              else void run('load')
+            }}
             disabled={busy || dirty.current}
           >
             Reload saved state
@@ -165,12 +242,14 @@ export function Assessment({
           </p>
           <p>
             Your first attempt is free. The server assigns a scenario once. The
-            cumulative allowance is 180 active minutes; only Mission 1 is
-            available. Submitting sends your work for review, not certification.
+            cumulative allowance is 180 active minutes across five missions,
+            with a configurable 35-minute pilot allocation for Mission 1; only
+            Mission 1 is available. Submitting queues your work for evaluation,
+            not certification.
           </p>
           <button
             className="button primary"
-            disabled={busy}
+            disabled={busy || !ownsTab}
             onClick={() => void run('start')}
           >
             Begin Mission 1
@@ -180,25 +259,31 @@ export function Assessment({
         <>
           <div className="assessment-toolbar">
             <strong>{data.state.title}</strong>
-            <span>
-              Active time: {Math.floor(data.active_seconds / 60)}m{' '}
-              {data.active_seconds % 60}s / 180m
-            </span>
+            {data.is_test && (
+              <strong>AUTHORIZED TEST · Not eligible for certification</strong>
+            )}
+            <Countdown
+              snapshot={data}
+              onExpired={() => void run('heartbeat')}
+            />
             <span>
               {data.status === 'submitted'
-                ? 'Submitted · awaiting review'
+                ? 'Submitted · evaluation pending'
                 : data.token
                   ? 'Session active'
                   : 'Session paused / another tab active'}
             </span>
             {data.status === 'in_progress' &&
               (data.token ? (
-                <button disabled={busy} onClick={() => void run('pause')}>
+                <button
+                  disabled={busy || !ownsTab}
+                  onClick={() => void run('pause')}
+                >
                   Pause session
                 </button>
               ) : (
                 <button
-                  disabled={busy}
+                  disabled={busy || !ownsTab}
                   onClick={() => {
                     lastInput.current = Date.now()
                     void run('resume')
@@ -212,8 +297,8 @@ export function Assessment({
             Time is measured on the server. Pauses follow 2 minutes without
             keyboard/click activity or a hidden page, checked every 20 seconds.
             A lost connection or closed tab can count up to 60 additional
-            seconds. Save drafts before leaving. Another tab must wait for the
-            session lease to expire.
+            seconds. Save drafts before leaving. Use one assessment tab. Your
+            saved session can resume after navigation.
           </p>
           <details open className="executive-instructions">
             <summary>Daniel’s instructions · scripted briefing</summary>
@@ -225,8 +310,9 @@ export function Assessment({
           </details>
           {data.status === 'submitted' && (
             <div className="notice">
-              Your work is saved and read-only. A reviewer must assess judgment
-              and communication. Missions 2–5 are not yet available. No
+              Your work is saved and read-only. Evidence is queued for validated
+              automated evaluation; ambiguous or failed evaluations enter an
+              exception queue. Missions 2–5 are not yet available. No
               certificate or competency score has been awarded.
             </div>
           )}
@@ -383,6 +469,7 @@ export function Assessment({
                           onChange={(e) => {
                             setMode(e.target.value)
                             dirty.current = true
+                            autoSaveFailed.current = false
                           }}
                         >
                           <option value="reply">Reply</option>
@@ -398,6 +485,7 @@ export function Assessment({
                           onChange={(e) => {
                             setRecipient(e.target.value)
                             dirty.current = true
+                            autoSaveFailed.current = false
                           }}
                         >
                           {data.state.contacts.map((c) => (
@@ -416,17 +504,20 @@ export function Assessment({
                           onChange={(e) => {
                             setBody(e.target.value)
                             dirty.current = true
+                            autoSaveFailed.current = false
                           }}
                           required
                         />
                       </label>
                       <p className="small">
-                        Draft edits are unsaved until you choose Save draft.
-                        Only fictional directory recipients are supported.
+                        Draft text saves automatically after 1.5 seconds of
+                        inactivity while connected and active. Save draft
+                        retries a failed save. Only fictional directory
+                        recipients are supported.
                       </p>
                       <button
                         type="button"
-                        disabled={!editable || !body.trim()}
+                        disabled={!editable}
                         onClick={() => void save('draft')}
                       >
                         Save draft
@@ -488,7 +579,7 @@ export function Assessment({
                 disabled={!editable || !confirm || dirty.current}
                 onClick={() => void run('submit')}
               >
-                Submit for review
+                Submit for evaluation
               </button>
             </div>
           )}

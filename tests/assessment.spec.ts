@@ -18,6 +18,7 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
       '202612040001_assessment_engine.sql',
     ])
       await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'))
+    await db.exec(readFileSync('tests/fixtures/scenarios.sql', 'utf8'))
     await db.exec(
       `insert into auth.users values('00000000-0000-0000-0000-000000000001','{}');set role authenticated;select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false)`,
     )
@@ -55,11 +56,20 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
       .fill(
         'Daniel, please confirm the proposed approval and communication plan. I will verify the figures and coordinate a deputy for the conflicting commitment.',
       )
-    await page.getByRole('button', { name: 'Save draft', exact: true }).click()
+    // Automatic draft save, no Save button click.
+
     await expect(page.getByRole('button', { name: 'Drafts (1)' })).toBeVisible()
-    await page.getByRole('button', { name: 'Pause session' }).click()
+    const second = await page.context().newPage()
+    await second.goto('/tests/fixtures/assessment.html')
+    await expect(second.getByRole('alert')).toContainText('Another tab')
+    await expect(
+      second.getByRole('button', { name: 'Begin Mission 1' }),
+    ).toBeDisabled()
+    await second.close()
     await page.reload()
-    await page.getByRole('button', { name: 'Resume session' }).click()
+    await expect(
+      page.getByRole('button', { name: 'Pause session' }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Drafts (1)' }).click()
     await page.locator('.message-list button').first().click()
     await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
@@ -108,17 +118,17 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
       .getByLabel('I have reviewed my work and saved any draft edits.')
       .check()
     await page
-      .getByRole('button', { name: 'Submit for review', exact: true })
+      .getByRole('button', { name: 'Submit for evaluation', exact: true })
       .click()
     await expect(
-      page.getByText('Submitted · awaiting review', { exact: true }),
+      page.getByText('Submitted · evaluation pending', { exact: true }),
     ).toBeVisible()
     await page.reload()
     await expect(
-      page.getByText('Submitted · awaiting review', { exact: true }),
+      page.getByText('Submitted · evaluation pending', { exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByRole('button', { name: 'Submit for review', exact: true }),
+      page.getByRole('button', { name: 'Submit for evaluation', exact: true }),
     ).toHaveCount(0)
     expect(errors).toEqual([])
   } finally {

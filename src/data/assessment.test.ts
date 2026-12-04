@@ -2,6 +2,7 @@
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, afterAll, expect, it } from 'vitest'
 import foundation from '../../supabase/migrations/202612020001_auth_foundation.sql?raw'
+import fixtures from '../../tests/fixtures/scenarios.sql?raw'
 import engine from '../../supabase/migrations/202612040001_assessment_engine.sql?raw'
 import type { Assessment } from '../features/assessment/api'
 let db: PGlite
@@ -15,6 +16,7 @@ beforeAll(async () => {
   )
   await db.exec(foundation)
   await db.exec(engine)
+  await db.exec(fixtures)
   await db.exec(`insert into auth.users values('${a}','{}'),('${b}','{}')`)
 }, 30000)
 afterAll(async () => {
@@ -111,6 +113,13 @@ it('persists inbox decisions, drafts and tasks with append-only server logs', as
     body: 'I will verify the figures before promising a delivery time.',
   })
   expect((await rpc('load')).state.drafts).toHaveLength(1)
+  await act('draft', {
+    message_id: '2',
+    recipient: 'daniel@northstar.example',
+    mode: 'reply',
+    body: '',
+  })
+  expect(state.state.drafts).toHaveLength(0)
   await act('task', {
     message_id: '2',
     title: 'Confirm approval with Finance before releasing the pack',
@@ -204,17 +213,18 @@ it('submits immutable evidence for review without fabricating a score or unlocki
     review_status: string
     evidence: Record<string, unknown>
   }>('select * from assessment_private.reviews')
-  expect(review.rows[0].review_status).toBe('pending_human_review')
+  expect(review.rows[0].review_status).toBe('queued')
   expect(review.rows[0].evidence).not.toHaveProperty('score')
   expect((await rpc('start')).id).toBe(state.id)
 })
-it('expires at 180 minutes and retains evidence without accepting more edits', async () => {
+it('expires at mission allocation and retains evidence without accepting more edits', async () => {
   let other = await rpc('start', {}, b)
   await db.exec(
-    `update assessment_attempts set active_seconds=10790 where id='${other.id}';update mission_sessions set accounted_at=clock_timestamp()-interval '20 seconds',lease_until=clock_timestamp()+interval '40 seconds' where attempt_id='${other.id}'`,
+    `update mission_sessions set active_seconds=2090 where attempt_id='${other.id}';update mission_sessions set accounted_at=clock_timestamp()-interval '20 seconds',lease_until=clock_timestamp()+interval '40 seconds' where attempt_id='${other.id}'`,
   )
   other = await rpc('heartbeat', { token: other.token }, b)
   expect(other.status).toBe('submitted')
-  expect(other.active_seconds).toBe(10800)
+  expect(other.mission_active_seconds).toBe(2100)
+  expect(other.active_seconds).toBeLessThan(60)
   expect(other.token).toBeNull()
 })
