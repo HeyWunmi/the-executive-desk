@@ -34,6 +34,12 @@ test('NovaSync assets, typography, white surfaces, keyboard focus and contrast',
     expect(results.violations).toEqual([])
   }
   await page.goto('/')
+  await expect(page.getByText('MORE THAN WHAT YOU KNOW.')).toHaveCount(0)
+  await expect(page.locator('.feature-grid svg')).toHaveCount(0)
+  await expect(
+    page.locator('.orbit, .floating-note, .welcome-symbol'),
+  ).toHaveCount(0)
+  await expect(page.locator('.desk-window')).toHaveCSS('transform', 'none')
   const logo = page.getByRole('img', { name: 'NovaSync Solutions' }).first()
   await expect(logo).toBeVisible()
   expect(
