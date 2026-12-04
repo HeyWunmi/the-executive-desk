@@ -122,7 +122,7 @@ Public routes: `/`, `/register`, `/login`, `/forgot-password`, `/verify-email`, 
 
 Protected routes: `/workspace`, `/workspace/onboarding`, `/workspace/inbox`, `/workspace/calendar`, `/workspace/chat`, `/workspace/tasks`, `/workspace/documents`, `/workspace/profile`, `/workspace/missions/:missionId`.
 
-The original navy/ivory/gold design, responsive navigation and labelled empty states remain. Start Assessment opens onboarding only; no attempt or timer is created. Dashboard progress is an explicit unimplemented assessment state, not fabricated activity.
+The NovaSync brand, responsive navigation and labelled empty states remain. Meet your executive opens onboarding only; no attempt or timer is created. Dashboard progress is an explicit unimplemented assessment state, not fabricated activity.
 
 ## Cloudflare
 

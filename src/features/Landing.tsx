@@ -5,13 +5,10 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  Command,
   FileText,
   Inbox,
   Layers3,
   MessageSquare,
-  ShieldCheck,
-  Sparkles,
 } from 'lucide-react'
 import { Brand } from '../components/Brand'
 export function Landing() {
@@ -32,8 +29,7 @@ export function Landing() {
         <section className="hero">
           <div className="hero-copy">
             <p className="eyebrow">
-              <span className="tiny-line" /> BUILT FOR THE NEXT GENERATION OF
-              VIRTUAL ASSISTANTS
+              A WORKPLACE ASSESSMENT FOR VIRTUAL ASSISTANTS
             </p>
             <h1>
               Don’t just say
@@ -68,20 +64,10 @@ export function Landing() {
             className="hero-art"
             aria-label="Illustration of the future simulation workspace"
           >
-            <div className="orbit orbit-one" />
-            <div className="orbit orbit-two" />
-            <span className="art-label">
-              <span /> YOUR NEXT CHAPTER STARTS HERE
-            </span>
             <div className="desk-window">
               <div className="window-bar">
-                <div>
-                  <i />
-                  <i />
-                  <i />
-                </div>
                 <span>THE EXECUTIVE DESK</span>
-                <Command size={13} />
+                <span>Workspace preview</span>
               </div>
               <div className="illustrated-workspace">
                 <div className="mini-nav">
@@ -92,18 +78,13 @@ export function Landing() {
                   <FileText />
                 </div>
                 <div className="mini-content">
-                  <div className="mini-greeting">
-                    A little focus.
-                    <br />
-                    <strong>A lasting impact.</strong>
-                  </div>
+                  <div className="mini-greeting">Executive overview</div>
                   <div className="executive-note">
                     <span className="avatar">DO</span>
                     <div>
                       <strong>Daniel Okafor</strong>
                       <span>Your fictional executive</span>
                     </div>
-                    <span className="note-dot" />
                   </div>
                   <div className="mini-paper">
                     <p>WELCOME TO NORTHSTAR ADVISORY</p>
@@ -114,40 +95,15 @@ export function Landing() {
                     </h3>
                     <div className="paper-line" />
                     <div className="paper-line short" />
-                    <div className="paper-footer">
-                      <span>YOUR WORKPLACE, REIMAGINED</span>
-                      <ArrowRight size={16} />
-                    </div>
                   </div>
                 </div>
               </div>
             </div>
-            <div className="floating-note">
-              <span className="sparkle-box">
-                <Sparkles size={20} />
-              </span>
-              <div>
-                <strong>Real-world thinking.</strong>
-                <span>Room to show your potential.</span>
-              </div>
-            </div>
-            <span className="art-caption">
-              ILLUSTRATIVE WORKSPACE · PHASE 1 PREVIEW
-            </span>
           </div>
         </section>
-        <div className="principles">
-          <span>MORE THAN WHAT YOU KNOW.</span>
-          <strong>How you prioritise.</strong>
-          <span className="champagne-dot">✦</span>
-          <strong>How you communicate.</strong>
-          <span className="champagne-dot">✦</span>
-          <strong>How you adapt.</strong>
-        </div>
         <section id="experience" className="experience section-space">
           <div className="section-heading">
             <div>
-              <p className="eyebrow">REAL WORK. REAL POSSIBILITIES.</p>
               <h2>
                 One workplace.
                 <br />A fuller picture of your ability.
@@ -161,45 +117,33 @@ export function Landing() {
           </div>
           <div className="feature-grid">
             <article>
-              <span className="feature-icon">
-                <Layers3 />
-              </span>
               <h3>Step into the workplace</h3>
               <p>
                 A continuous fictional company, one executive, and the everyday
                 tools of the role. Build context as you go.
               </p>
-              <span className="small">EMAIL · CALENDAR · CHAT · DOCUMENTS</span>
             </article>
             <article>
-              <span className="feature-icon">
-                <Command />
-              </span>
               <h3>Show how you think</h3>
               <p>
                 Five sequential missions designed around realistic decisions,
                 competing priorities and controlled unexpected events.
               </p>
-              <span className="small">DECISIONS, NOT MULTIPLE CHOICE</span>
             </article>
             <article>
-              <span className="feature-icon">
-                <ShieldCheck />
-              </span>
               <h3>Build meaningful evidence</h3>
               <p>
                 Your actions will form the basis of competency assessment, with
                 verifiable certificates only after passing.
               </p>
-              <span className="small">
-                ASSESSMENT & CERTIFICATES COMING LATER
-              </span>
+              <p className="feature-status">
+                Assessment and certificates are not yet available.
+              </p>
             </article>
           </div>
         </section>
         <section id="how-it-works" className="how-section section-space">
           <div>
-            <p className="eyebrow">A CLEAR PATH FORWARD</p>
             <h2>
               From “I can”
               <br />
@@ -248,9 +192,11 @@ export function Landing() {
         </section>
         <section className="bottom-cta">
           <div>
-            <p className="eyebrow">YOUR POTENTIAL DESERVES A WORKPLACE.</p>
-            <h2>Pull up a chair.</h2>
-            <p>The next step in your virtual assistant journey starts here.</p>
+            <h2>Get to know your workplace.</h2>
+            <p>
+              Create an account to meet your executive and explore the mission
+              outlines.
+            </p>
           </div>
           <Link className="button primary" to="/register">
             Create your account <ChevronRight size={18} />

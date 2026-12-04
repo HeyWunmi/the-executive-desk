@@ -5,12 +5,10 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  Clock3,
   FileText,
   Inbox,
   LayoutDashboard,
   ListChecks,
-  LockKeyhole,
   Menu,
   MessageSquare,
   UserRound,
@@ -69,11 +67,11 @@ export function Workspace() {
             Northstar Advisory <span className="header-divider">/</span>{' '}
             Candidate workspace
           </span>
-          <span className="pill">WORKSPACE FOUNDATION</span>
         </header>
         <div className="preview-notice">
-          Assessment preview · Missions, assessment tracking and workplace tools
-          are not yet available. No attempt is recorded.
+          Missions and workplace tools are not yet available. You can explore
+          the orientation and mission outlines. No assessment attempt is
+          recorded.
         </div>
         <main id="main-content" className="workspace-main">
           <Outlet />
@@ -87,34 +85,20 @@ export function Dashboard() {
     <>
       <div className="page-heading">
         <div>
-          <p className="eyebrow">A NovaSync Solutions product</p>
-          <h1>A place to prove your potential.</h1>
-          <p>Five missions. One workplace. A chance to show how you work.</p>
+          <h1>Your dashboard</h1>
+          <p>Get oriented, then review the five mission outlines.</p>
         </div>
         <span className="outline-tag">First assessment free</span>
       </div>
       <section className="welcome-card">
         <div>
-          <p className="eyebrow">WELCOME TO NORTHSTAR ADVISORY</p>
           <h2>Your desk is waiting.</h2>
           <p>
-            Meet Daniel, get to know your workplace, and see what lies ahead.
+            Meet Daniel Okafor and learn about your role at Northstar Advisory.
           </p>
           <Link to="/workspace/onboarding" className="button primary">
-            Start Assessment <ArrowRight size={18} />
+            Meet your executive <ArrowRight size={18} />
           </Link>
-          <p className="small">
-            Opens the introduction only. Assessment launch is coming later.
-          </p>
-        </div>
-        <div className="welcome-symbol" aria-hidden="true">
-          <span>THE</span>
-          <strong>
-            next
-            <br />
-            chapter.
-          </strong>
-          <span>STARTS AT YOUR DESK</span>
         </div>
       </section>
       <div className="stats-grid">
@@ -125,25 +109,20 @@ export function Dashboard() {
           <small>No completed missions</small>
         </div>
         <div className="stat">
-          <span>
-            <Clock3 size={16} /> Active-time allowance
-          </span>
+          <span>Active-time allowance</span>
           <strong>
             180 <small>minutes proposed</small>
           </strong>
-          <small>Self-paced · Timer not yet implemented</small>
+          <small>Self-paced · Timer not yet available</small>
         </div>
         <div className="stat">
-          <span>
-            <Check size={16} /> Competency evidence
-          </span>
+          <span>Competency evidence</span>
           <strong>Nothing submitted yet</strong>
           <small>Your workplace actions will build your evidence.</small>
         </div>
       </div>
       <div className="section-heading">
         <div>
-          <p className="eyebrow">THE PATH AHEAD</p>
           <h2>Your five missions</h2>
         </div>
         <span className="muted small">Complete in sequence when available</span>
@@ -153,9 +132,7 @@ export function Dashboard() {
           <article className="mission-card" key={mission.id}>
             <div className="mission-top">
               <span className="mission-number">0{mission.id}</span>
-              <span className="small muted">
-                <LockKeyhole size={13} /> Coming later
-              </span>
+              <span className="small muted">Not yet available</span>
             </div>
             <p className="eyebrow">{mission.category}</p>
             <h3>{mission.title}</h3>
@@ -175,7 +152,6 @@ export function Dashboard() {
 export function Onboarding() {
   return (
     <div className="narrow">
-      <p className="eyebrow">BEFORE YOU BEGIN</p>
       <h1>Meet your executive.</h1>
       <p className="lead">
         Welcome to Northstar Advisory, a fictional consulting company where
@@ -216,8 +192,8 @@ export function Onboarding() {
           </li>
         </ul>
         <p className="notice">
-          This is the Phase 1 introduction. Missions, timers, unexpected events
-          and AI conversations have not been implemented.
+          This orientation introduces the workplace. Missions, timers,
+          unexpected events and AI conversations are not yet available.
         </p>
         <div className="actions">
           <Link className="button primary" to="/workspace/missions/1">
@@ -270,14 +246,12 @@ export function ToolPlaceholder({ tool }: { tool: string }) {
   const { title, description, icon: Icon } = toolDetails[tool]
   return (
     <>
-      <p className="eyebrow">YOUR WORKPLACE</p>
       <h1>{title}</h1>
       <div className="empty-state">
         <span className="empty-icon">
           <Icon size={32} />
         </span>
-        <span className="pill">PLANNED FEATURE</span>
-        <h2>Your {title.toLowerCase()} is taking shape.</h2>
+        <h2>{title} is not yet available</h2>
         <p>{description}</p>
         <Link to="/workspace" className="button secondary">
           Back to dashboard <ArrowRight size={17} />
@@ -306,7 +280,6 @@ export function MissionPlaceholder() {
       <h1>{mission.title}</h1>
       <p className="lead">{mission.description}</p>
       <section className="empty-state">
-        <LockKeyhole size={32} />
         <h2>This mission is not available yet.</h2>
         <p>
           This is an outline for a future mission. There is no task to submit,
