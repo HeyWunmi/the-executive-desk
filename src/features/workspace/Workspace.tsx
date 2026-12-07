@@ -1,3 +1,4 @@
+import { AssessmentProgress } from '../assessment/Progress'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import {
@@ -69,9 +70,8 @@ export function Workspace() {
           </span>
         </header>
         <div className="preview-notice">
-          Missions and workplace tools are not yet available. You can explore
-          the orientation and mission outlines. No assessment attempt is
-          recorded.
+          Mission 1 records simulated workplace actions. No real email is sent.
+          Missions 2–5 and certificates are not yet available.
         </div>
         <main id="main-content" className="workspace-main">
           <Outlet />
@@ -101,26 +101,7 @@ export function Dashboard() {
           </Link>
         </div>
       </section>
-      <div className="stats-grid">
-        <div className="stat">
-          <span>Mission progress</span>
-          <strong>Not started</strong>
-          <progress max="5" value="0" aria-label="No missions completed" />
-          <small>No completed missions</small>
-        </div>
-        <div className="stat">
-          <span>Active-time allowance</span>
-          <strong>
-            180 <small>minutes proposed</small>
-          </strong>
-          <small>Self-paced · Timer not yet available</small>
-        </div>
-        <div className="stat">
-          <span>Competency evidence</span>
-          <strong>Nothing submitted yet</strong>
-          <small>Your workplace actions will build your evidence.</small>
-        </div>
-      </div>
+      <AssessmentProgress />
       <div className="section-heading">
         <div>
           <h2>Your five missions</h2>
@@ -132,7 +113,9 @@ export function Dashboard() {
           <article className="mission-card" key={mission.id}>
             <div className="mission-top">
               <span className="mission-number">0{mission.id}</span>
-              <span className="small muted">Not yet available</span>
+              <span className="small muted">
+                {mission.id === '1' ? 'Available' : 'Not yet available'}
+              </span>
             </div>
             <p className="eyebrow">{mission.category}</p>
             <h3>{mission.title}</h3>
@@ -141,7 +124,8 @@ export function Dashboard() {
               to={`/workspace/missions/${mission.id}`}
               className="text-link"
             >
-              View mission outline <ChevronRight size={16} />
+              {mission.id === '1' ? 'Open Mission 1' : 'View mission outline'}{' '}
+              <ChevronRight size={16} />
             </Link>
           </article>
         ))}
@@ -192,12 +176,13 @@ export function Onboarding() {
           </li>
         </ul>
         <p className="notice">
-          This orientation introduces the workplace. Missions, timers,
-          unexpected events and AI conversations are not yet available.
+          Mission 1 includes a persistent inbox, active-time tracking and
+          workplace updates. AI conversations and later missions are not yet
+          available.
         </p>
         <div className="actions">
           <Link className="button primary" to="/workspace/missions/1">
-            View first mission outline <ArrowRight size={17} />
+            Open Mission 1 <ArrowRight size={17} />
           </Link>
           <Link className="text-link" to="/workspace">
             Back to dashboard

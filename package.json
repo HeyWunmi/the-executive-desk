@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint src tests",
+    "build": "tsc -b && vite build && node scripts/check-public-build.mjs",
+    "lint": "oxlint src tests server scripts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "test": "vitest run",

@@ -1,0 +1,590 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Countdown } from './Countdown'
+import { command, type Assessment as Snapshot } from './api'
+export function Assessment({
+  tasksOnly = false,
+  execute = command,
+}: {
+  tasksOnly?: boolean
+  execute?: typeof command
+}) {
+  const [data, setData] = useState<Snapshot | null>(null),
+    [loading, setLoading] = useState(true),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(''),
+    [notice, setNotice] = useState('')
+  const [selected, setSelected] = useState(''),
+    [folder, setFolder] = useState('inbox'),
+    [body, setBody] = useState(''),
+    [recipient, setRecipient] = useState(''),
+    [mode, setMode] = useState('reply'),
+    [task, setTask] = useState(''),
+    [confirm, setConfirm] = useState(false)
+  const [ownsTab, setOwnsTab] = useState(!navigator.locks)
+  const current = useRef<Snapshot | null>(null),
+    inFlight = useRef(false),
+    lastInput = useRef(Date.now()),
+    dirty = useRef(false),
+    autoSaveFailed = useRef(false)
+  const accept = useCallback((next: Snapshot | null) => {
+    current.current = next
+    setData(next)
+  }, [])
+  const run = useCallback(
+    async (action: string, extra: Record<string, unknown> = {}) => {
+      if (inFlight.current || (!ownsTab && action !== 'load')) return false
+      inFlight.current = true
+      setBusy(true)
+      setError('')
+      try {
+        const next = await execute(action, {
+          token: current.current?.token,
+          revision: current.current?.revision,
+          ...extra,
+        })
+        const expired =
+          current.current?.status === 'in_progress' &&
+          next?.status === 'submitted' &&
+          action !== 'submit'
+        accept(next)
+        if (!['load', 'heartbeat'].includes(action))
+          setNotice(
+            expired
+              ? 'The time allowance has ended. Previously saved work was submitted; no further changes were applied.'
+              : action === 'submit'
+                ? 'Submitted for evaluation.'
+                : action === 'pause'
+                  ? 'Paused. Saved changes are safe.'
+                  : 'Saved to your assessment.',
+          )
+        return !expired
+      } catch (e) {
+        setNotice(action === 'draft' ? 'Draft changes are not saved.' : '')
+        if (
+          e instanceof Error &&
+          /Session paused or expired/.test(e.message) &&
+          current.current
+        )
+          accept({ ...current.current, token: null, running: false })
+        setError(
+          e instanceof Error
+            ? e.message
+            : 'Unable to save. Check your connection.',
+        )
+        return false
+      } finally {
+        inFlight.current = false
+        setBusy(false)
+        setLoading(false)
+      }
+    },
+    [accept, execute, ownsTab],
+  )
+  useEffect(() => {
+    if (ownsTab) void run('load')
+  }, [run, ownsTab])
+  useEffect(() => {
+    if (!navigator.locks) return
+    let release: () => void = () => {}
+    let acquired = false
+    const controller = new AbortController()
+    const waiting = window.setTimeout(() => {
+      if (!acquired) {
+        setLoading(false)
+        setError(
+          'Another tab is editing this assessment. Close its assessment page to continue here.',
+        )
+      }
+    }, 300)
+    void navigator.locks
+      .request(
+        'executive-desk-assessment-tab',
+        { signal: controller.signal },
+        async () => {
+          acquired = true
+          clearTimeout(waiting)
+          setError('')
+          setOwnsTab(true)
+          await new Promise<void>((resolve) => {
+            release = resolve
+          })
+        },
+      )
+      .catch((e) => {
+        if (e.name !== 'AbortError')
+          setError('Tab coordination unavailable. Close this page and retry.')
+      })
+    return () => {
+      clearTimeout(waiting)
+      controller.abort()
+      release()
+    }
+  }, [])
+  useEffect(() => {
+    const input = () => {
+      lastInput.current = Date.now()
+    }
+    const guard = (e: BeforeUnloadEvent) => {
+      if (dirty.current) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    window.addEventListener('keydown', input)
+    window.addEventListener('pointerdown', input)
+    const navigate = (e: MouseEvent) => {
+      if (
+        dirty.current &&
+        (e.target as Element)?.closest('a[href]') &&
+        !window.confirm(
+          'Your draft has unsaved changes. Leave and discard them?',
+        )
+      ) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    window.addEventListener('beforeunload', guard)
+    document.addEventListener('click', navigate, true)
+    const timer = window.setInterval(() => {
+      if (
+        ownsTab &&
+        current.current?.token &&
+        current.current.status === 'in_progress'
+      ) {
+        void run(
+          document.hidden || Date.now() - lastInput.current > 120000
+            ? 'pause'
+            : 'heartbeat',
+        )
+      }
+    }, 20000)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('keydown', input)
+      window.removeEventListener('pointerdown', input)
+      window.removeEventListener('beforeunload', guard)
+      document.removeEventListener('click', navigate, true)
+    }
+  }, [run, ownsTab])
+  const message = data?.state.messages.find((m) => m.id === selected)
+  function open(id: string) {
+    if (
+      dirty.current &&
+      !window.confirm(
+        'Discard your unsaved message edits? Save the draft first to keep them.',
+      )
+    )
+      return
+    setSelected(id)
+    const draft = data?.state.drafts.find((d) => d.message_id === id)
+    setBody(draft?.body ?? '')
+    setRecipient(
+      draft?.recipient ??
+        data?.state.messages.find((m) => m.id === id)?.sender ??
+        '',
+    )
+    setMode(draft?.mode ?? 'reply')
+    dirty.current = false
+    if (data?.token) void run('read', { message_id: id, value: true })
+  }
+  const editable =
+    ownsTab && !!data?.token && data.status === 'in_progress' && !busy
+  async function save(action: string) {
+    if (await run(action, { message_id: selected, body, recipient, mode })) {
+      autoSaveFailed.current = false
+      dirty.current = false
+      if (action === 'send') setBody('')
+    }
+  }
+  useEffect(() => {
+    if (!editable || !dirty.current || autoSaveFailed.current || !selected)
+      return
+    const timer = window.setTimeout(() => {
+      void run('draft', { message_id: selected, body, recipient, mode }).then(
+        (ok) => {
+          if (ok) dirty.current = false
+          else autoSaveFailed.current = true
+        },
+      )
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [body, recipient, mode, selected, editable, run])
+  if (loading) return <p role="status">Loading your assessment…</p>
+  return (
+    <section className="assessment">
+      <h1>Find your priorities</h1>
+      {error && (
+        <div role="alert" className="notice">
+          {error}{' '}
+          <button
+            onClick={() => {
+              if (!ownsTab) window.location.reload()
+              else void run('load')
+            }}
+            disabled={busy || dirty.current}
+          >
+            Reload saved state
+          </button>
+        </div>
+      )}
+      <p role="status" aria-live="polite">
+        {notice}
+      </p>
+      {!data ? (
+        <div className="welcome-card">
+          <h2>Your first assessment</h2>
+          <p>
+            Work as Daniel Okafor’s assistant. Triage a simulated inbox,
+            communicate decisions and create follow-ups. Nothing sends real
+            email.
+          </p>
+          <p>
+            Your first attempt is free. The server assigns a scenario once. The
+            cumulative allowance is 180 active minutes across five missions,
+            with a configurable 35-minute pilot allocation for Mission 1; only
+            Mission 1 is available. Submitting queues your work for evaluation,
+            not certification.
+          </p>
+          <button
+            className="button primary"
+            disabled={busy || !ownsTab}
+            onClick={() => void run('start')}
+          >
+            Begin Mission 1
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="assessment-toolbar">
+            <strong>{data.state.title}</strong>
+            {data.is_test && (
+              <strong>AUTHORIZED TEST · Not eligible for certification</strong>
+            )}
+            <Countdown
+              snapshot={data}
+              onExpired={() => void run('heartbeat')}
+            />
+            <span>
+              {data.status === 'submitted'
+                ? 'Submitted · evaluation pending'
+                : data.token
+                  ? 'Session active'
+                  : 'Session paused / another tab active'}
+            </span>
+            {data.status === 'in_progress' &&
+              (data.token ? (
+                <button
+                  disabled={busy || !ownsTab}
+                  onClick={() => void run('pause')}
+                >
+                  Pause session
+                </button>
+              ) : (
+                <button
+                  disabled={busy || !ownsTab}
+                  onClick={() => {
+                    lastInput.current = Date.now()
+                    void run('resume')
+                  }}
+                >
+                  Resume session
+                </button>
+              ))}
+          </div>
+          <p className="small">
+            Time is measured on the server. Pauses follow 2 minutes without
+            keyboard/click activity or a hidden page, checked every 20 seconds.
+            A lost connection or closed tab can count up to 60 additional
+            seconds. Save drafts before leaving. Use one assessment tab. Your
+            saved session can resume after navigation.
+          </p>
+          <details open className="executive-instructions">
+            <summary>Daniel’s instructions · scripted briefing</summary>
+            <p>{data.state.briefing}</p>
+            <p>
+              Prioritize the inbox, send Daniel your recommendation, and record
+              follow-ups. New messages may arrive as you work.
+            </p>
+          </details>
+          {data.status === 'submitted' && (
+            <div className="notice">
+              Your work is saved and read-only. Evidence is queued for validated
+              automated evaluation; ambiguous or failed evaluations enter an
+              exception queue. Missions 2–5 are not yet available. No
+              certificate or competency score has been awarded.
+            </div>
+          )}
+          <div className="assessment-toolbar" aria-label="Mailbox folders">
+            {['inbox', 'drafts', 'sent', 'tasks'].map((f) => (
+              <button
+                key={f}
+                aria-pressed={(tasksOnly ? 'tasks' : folder) === f}
+                onClick={() => setFolder(f)}
+                disabled={tasksOnly && f !== 'tasks'}
+              >
+                {f[0].toUpperCase() + f.slice(1)} (
+                {f === 'inbox'
+                  ? data.state.messages.length
+                  : data.state[f as 'drafts' | 'sent' | 'tasks'].length}
+                )
+              </button>
+            ))}
+            {tasksOnly && <Link to="/workspace/inbox">Open inbox</Link>}
+          </div>
+          {tasksOnly || folder === 'tasks' ? (
+            <div>
+              <h2>Follow-up tasks</h2>
+              {data.state.tasks.length === 0 ? (
+                <p>No tasks created. Create one from an inbox message.</p>
+              ) : (
+                data.state.tasks.map((t) => (
+                  <div className="task-row" key={t.id}>
+                    <span>
+                      {t.title} · {t.done ? 'Done' : 'Open'}
+                    </span>
+                    <button
+                      disabled={!editable || t.done}
+                      onClick={() => void run('task_done', { task_id: t.id })}
+                    >
+                      Mark done
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : folder === 'sent' ? (
+            <div>
+              <h2>Simulated sent mail</h2>
+              {!data.state.sent.length && <p>No messages sent.</p>}
+              {data.state.sent.map((m) => (
+                <article className="mail-detail" key={m.id}>
+                  <h3>{m.subject}</h3>
+                  <p>
+                    {m.mode} to {m.recipient} ·{' '}
+                    {new Date(m.saved_at).toLocaleString()}
+                  </p>
+                  <p className="mail-body">{m.body}</p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="inbox-layout">
+              <div className="message-list" aria-label="Messages">
+                {data.state.messages
+                  .filter(
+                    (m) =>
+                      folder !== 'drafts' ||
+                      data.state.drafts.some((d) => d.message_id === m.id),
+                  )
+                  .map((m) => (
+                    <button
+                      className={selected === m.id ? 'selected' : ''}
+                      key={m.id}
+                      onClick={() => open(m.id)}
+                    >
+                      <span>{m.sender}</span>
+                      <strong>{m.subject}</strong>
+                      <small>
+                        {m.read ? 'Read' : 'Unread'} · {m.priority}
+                        {m.flagged ? ' · Flagged' : ''}
+                        {m.id.startsWith('event-') ? ' · Workplace update' : ''}
+                      </small>
+                    </button>
+                  ))}
+                {folder === 'drafts' && !data.state.drafts.length && (
+                  <p>No saved drafts.</p>
+                )}
+              </div>
+              <div>
+                {!message ? (
+                  <p>Select a message to read it.</p>
+                ) : (
+                  <article className="mail-detail">
+                    <h2>{message.subject}</h2>
+                    <p>
+                      From: {message.sender}
+                      <br />
+                      To: {message.to}
+                      <br />
+                      Scenario time: {new Date(message.time).toUTCString()}
+                    </p>
+                    <p className="mail-body">{message.body}</p>
+                    <div className="assessment-toolbar">
+                      <button
+                        disabled={!editable}
+                        onClick={() =>
+                          void run('read', {
+                            message_id: selected,
+                            value: !message.read,
+                          })
+                        }
+                      >
+                        Mark {message.read ? 'unread' : 'read'}
+                      </button>
+                      <button
+                        disabled={!editable}
+                        onClick={() =>
+                          void run('flag', {
+                            message_id: selected,
+                            value: !message.flagged,
+                          })
+                        }
+                      >
+                        {message.flagged ? 'Remove flag' : 'Flag for follow-up'}
+                      </button>
+                      <label>
+                        Priority{' '}
+                        <select
+                          aria-label="Priority"
+                          value={message.priority}
+                          disabled={!editable}
+                          onChange={(e) =>
+                            void run('priority', {
+                              message_id: selected,
+                              value: e.target.value,
+                            })
+                          }
+                        >
+                          {['unassigned', 'high', 'normal', 'low'].map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void save('send')
+                      }}
+                    >
+                      <h3>Compose simulated message</h3>
+                      <label>
+                        Action
+                        <select
+                          aria-label="Action"
+                          value={mode}
+                          disabled={!editable}
+                          onChange={(e) => {
+                            setMode(e.target.value)
+                            dirty.current = true
+                            autoSaveFailed.current = false
+                          }}
+                        >
+                          <option value="reply">Reply</option>
+                          <option value="forward">Forward</option>
+                        </select>
+                      </label>
+                      <label>
+                        Recipient
+                        <select
+                          aria-label="Recipient"
+                          value={recipient}
+                          disabled={!editable}
+                          onChange={(e) => {
+                            setRecipient(e.target.value)
+                            dirty.current = true
+                            autoSaveFailed.current = false
+                          }}
+                        >
+                          {data.state.contacts.map((c) => (
+                            <option key={c}>{c}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label>
+                        Message
+                        <textarea
+                          aria-label="Message"
+                          rows={7}
+                          maxLength={10000}
+                          value={body}
+                          disabled={!editable}
+                          onChange={(e) => {
+                            setBody(e.target.value)
+                            dirty.current = true
+                            autoSaveFailed.current = false
+                          }}
+                          required
+                        />
+                      </label>
+                      <p className="small">
+                        Draft text saves automatically after 1.5 seconds of
+                        inactivity while connected and active. Save draft
+                        retries a failed save. Only fictional directory
+                        recipients are supported.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={!editable}
+                        onClick={() => void save('draft')}
+                      >
+                        Save draft
+                      </button>{' '}
+                      <button
+                        className="button primary"
+                        disabled={!editable || !body.trim()}
+                      >
+                        Send simulated message
+                      </button>
+                    </form>
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        void run('task', {
+                          message_id: selected,
+                          title: task,
+                        }).then((ok) => {
+                          if (ok) setTask('')
+                        })
+                      }}
+                    >
+                      <label>
+                        Follow-up task
+                        <input
+                          maxLength={300}
+                          value={task}
+                          disabled={!editable}
+                          onChange={(e) => setTask(e.target.value)}
+                          required
+                        />
+                      </label>
+                      <button disabled={!editable || !task.trim()}>
+                        Create task
+                      </button>
+                    </form>
+                  </article>
+                )}
+              </div>
+            </div>
+          )}
+          {data.status === 'in_progress' && (
+            <div className="submission-panel">
+              <h2>Submit Mission 1</h2>
+              <p>
+                Review your sent messages and follow-ups. Submission is final
+                for this initial attempt. Later missions remain locked.
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={confirm}
+                  onChange={(e) => setConfirm(e.target.checked)}
+                />{' '}
+                I have reviewed my work and saved any draft edits.
+              </label>
+              <button
+                className="button primary"
+                disabled={!editable || !confirm || dirty.current}
+                onClick={() => void run('submit')}
+              >
+                Submit for evaluation
+              </button>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
