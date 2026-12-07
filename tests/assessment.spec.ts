@@ -38,7 +38,7 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
       }
     })
     await page.goto('/tests/fixtures/assessment.html')
-    await page.getByRole('button', { name: 'Begin Mission 1' }).click()
+    await page.getByRole('button', { name: 'Begin assessment' }).click()
     await expect(
       page.getByRole('button', { name: 'Pause session' }),
     ).toBeVisible()
@@ -63,7 +63,7 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
     await second.goto('/tests/fixtures/assessment.html')
     await expect(second.getByRole('alert')).toContainText('Another tab')
     await expect(
-      second.getByRole('button', { name: 'Begin Mission 1' }),
+      second.getByRole('button', { name: 'Begin assessment' }),
     ).toBeDisabled()
     await second.close()
     await page.reload()
@@ -121,11 +121,11 @@ test('Mission 1 persists decisions, restores drafts, releases updates and submit
       .getByRole('button', { name: 'Submit for evaluation', exact: true })
       .click()
     await expect(
-      page.getByText('Submitted · evaluation pending', { exact: true }),
+      page.getByText('Mission submitted', { exact: true }),
     ).toBeVisible()
     await page.reload()
     await expect(
-      page.getByText('Submitted · evaluation pending', { exact: true }),
+      page.getByText('Mission submitted', { exact: true }),
     ).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'Submit for evaluation', exact: true }),

@@ -8,6 +8,7 @@ test('public journey and anonymous workspace protection', async ({ page }) => {
   for (const route of [
     '/workspace',
     '/workspace/profile',
+    '/workspace/results',
     '/workspace/inbox',
     '/workspace/calendar',
     '/workspace/chat',

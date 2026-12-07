@@ -23,14 +23,14 @@ export const missions = [
   {
     id: '4',
     title: 'Keep the work moving',
-    category: 'TASKS & DOCUMENTS',
+    category: 'OPERATIONS & PROBLEM-SOLVING',
     description:
       'Organise information, coordinate next steps and follow through on details.',
   },
   {
     id: '5',
     title: 'Adapt under pressure',
-    category: 'PROBLEM SOLVING',
+    category: 'EXECUTIVE JUDGMENT & INTEGRATION',
     description:
       'Respond thoughtfully when plans change and new priorities emerge.',
   },

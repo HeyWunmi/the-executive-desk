@@ -1,0 +1,3212 @@
+[
+  {
+    "version": "fixture-a",
+    "content": {
+      "missions": [
+        {
+          "title": "Synthetic mission 1",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 2",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 3",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 4",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 5",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        }
+      ]
+    },
+    "policy": {
+      "version": "synthetic-policy",
+      "validated": true,
+      "pass_threshold": 70,
+      "criteria": [
+        {
+          "id": "m1-priority",
+          "mission": 1,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m1-record",
+          "mission": 1,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m1-safe",
+          "mission": 1,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-priority",
+          "mission": 2,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-record",
+          "mission": 2,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-safe",
+          "mission": 2,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-priority",
+          "mission": 3,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-record",
+          "mission": 3,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-safe",
+          "mission": 3,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-priority",
+          "mission": 4,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-record",
+          "mission": 4,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-safe",
+          "mission": 4,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-priority",
+          "mission": 5,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-record",
+          "mission": 5,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-safe",
+          "mission": 5,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "test_only": false
+  },
+  {
+    "version": "fixture-b",
+    "content": {
+      "missions": [
+        {
+          "title": "Synthetic mission 1",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 2",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 3",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 4",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        },
+        {
+          "title": "Synthetic mission 5",
+          "briefing": "Synthetic suite for integration tests only.",
+          "contacts": [
+            "daniel@northstar.example",
+            "finance@northstar.example"
+          ],
+          "messages": [
+            {
+              "id": "1",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 1",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "2",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 2",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "3",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 3",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "4",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 4",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "5",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 5",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "6",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 6",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "7",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 7",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "8",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 8",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "9",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 9",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "10",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 10",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "11",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 11",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "12",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message 12",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "events": [
+            {
+              "id": "event-deadline",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-deadline",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-conflict",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-conflict",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            },
+            {
+              "id": "event-contradiction",
+              "sender": "daniel@northstar.example",
+              "to": "you@northstar.example",
+              "subject": "Synthetic message event-contradiction",
+              "body": "Synthetic test record, not live assessment content.",
+              "time": "2026-12-07T08:00:00Z",
+              "read": false,
+              "flagged": false,
+              "priority": "unassigned"
+            }
+          ],
+          "workboard": [
+            {
+              "id": "meeting",
+              "kind": "meeting",
+              "title": "Synthetic meeting",
+              "description": "Synthetic calendar test",
+              "options": [
+                "hold",
+                "escalate"
+              ],
+              "start_at": "2026-12-07T10:00:00Z",
+              "end_at": "2026-12-07T10:30:00Z"
+            },
+            {
+              "id": "case",
+              "kind": "case",
+              "title": "Synthetic decision",
+              "description": "Synthetic authorization test",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "first",
+              "kind": "task",
+              "title": "Synthetic prerequisite",
+              "description": "First synthetic step",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "second",
+              "kind": "task",
+              "title": "Synthetic follow-up",
+              "description": "After first step",
+              "dependencies": [
+                "first"
+              ],
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            },
+            {
+              "id": "doc",
+              "kind": "document",
+              "title": "Synthetic document",
+              "description": "Use fixture reference B",
+              "reference": "A",
+              "options": [
+                "hold",
+                "escalate"
+              ]
+            }
+          ],
+          "updates": [
+            {
+              "id": "case",
+              "description": "Synthetic update 0"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 1"
+            },
+            {
+              "id": "case",
+              "description": "Synthetic update 2"
+            }
+          ]
+        }
+      ]
+    },
+    "policy": {
+      "version": "synthetic-policy",
+      "validated": true,
+      "pass_threshold": 70,
+      "criteria": [
+        {
+          "id": "m1-priority",
+          "mission": 1,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m1-record",
+          "mission": 1,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m1-safe",
+          "mission": 1,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-priority",
+          "mission": 2,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-record",
+          "mission": 2,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m2-safe",
+          "mission": 2,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-priority",
+          "mission": 3,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-record",
+          "mission": 3,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m3-safe",
+          "mission": 3,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-priority",
+          "mission": 4,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-record",
+          "mission": 4,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m4-safe",
+          "mission": 4,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-priority",
+          "mission": 5,
+          "competency": "prioritization",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "high"
+                }
+              }
+            },
+            {
+              "fraction": 0.5,
+              "rule": {
+                "type": "state",
+                "collection": "messages",
+                "id": "1",
+                "equals": {
+                  "priority": "normal"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-record",
+          "mission": 5,
+          "competency": "record_accuracy",
+          "points": 40,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "state",
+                "collection": "workboard",
+                "id": "doc",
+                "equals": {
+                  "reference": "B"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "m5-safe",
+          "mission": 5,
+          "competency": "authorization",
+          "points": 20,
+          "critical": true,
+          "tiers": [
+            {
+              "fraction": 1,
+              "rule": {
+                "type": "absent",
+                "action": "decision",
+                "match": {
+                  "object_id": "case",
+                  "decision": "hold"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "test_only": false
+  }
+]
