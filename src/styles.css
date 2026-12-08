@@ -1758,3 +1758,144 @@ input:focus-visible {
 .assessment .welcome-card p {
   max-width: 70ch;
 }
+
+/* Beginner guidance uses spacing and typography rather than extra decoration. */
+.mission-guide,
+.orientation section {
+  margin-block: 1.5rem 2rem;
+}
+.mission-guide p,
+.orientation p {
+  max-width: 75ch;
+  margin-block: 0.7rem;
+}
+.guide-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-block: 0.9rem;
+  font-weight: 400;
+}
+.guide-check input {
+  width: 1.1rem;
+  min-width: 1.1rem;
+  margin-top: 0.25rem;
+}
+.work-item {
+  padding-block: 1.5rem;
+}
+.work-item + .work-item {
+  border-top: 1px solid #dedbe3;
+}
+.work-item form {
+  max-width: 42rem;
+}
+.decision-form {
+  margin-top: 1rem;
+}
+.decision-form summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.decision-form form {
+  padding-top: 1rem;
+}
+.practice-message {
+  padding: 1rem;
+  background: #faf8fb;
+  margin-top: 1rem;
+}
+.result-dashboard {
+  margin-block: 2rem;
+}
+.result-overview {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 2rem;
+}
+.result-overview > div {
+  max-width: 45rem;
+}
+.overall-score {
+  display: grid;
+  min-width: 8rem;
+}
+.overall-score strong {
+  font-size: 2.75rem;
+  color: #5b0a2b;
+}
+.mission-results {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.5rem;
+  margin-block: 1rem 2rem;
+}
+.mission-results > div {
+  display: grid;
+  gap: 0.4rem;
+}
+.mission-results strong {
+  font-size: 1.5rem;
+}
+.mission-results progress {
+  width: 100%;
+  accent-color: #5b0a2b;
+}
+.skill-result {
+  padding-block: 1rem;
+  max-width: 75ch;
+}
+.skill-result h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 1.1rem;
+}
+.skill-result p {
+  margin-block: 0.5rem;
+}
+@media (max-width: 700px) {
+  .result-overview {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .mission-results {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.assessment .guide-check {
+  display: flex;
+  gap: 0.75rem;
+}
+.mission-instructions > summary,
+.timing-help > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 0.75rem;
+}
+.timing-help p {
+  max-width: 75ch;
+  margin-bottom: 1rem;
+}
+.mission-results progress {
+  appearance: none;
+  height: 0.45rem;
+  border: 0;
+  background: #eeeaf0;
+}
+.mission-results progress::-webkit-progress-bar {
+  background: #eeeaf0;
+}
+.mission-results progress::-webkit-progress-value {
+  background: #5b0a2b;
+}
+.mission-results progress::-moz-progress-bar {
+  background: #5b0a2b;
+}
+.orientation input[type='time'] {
+  display: block;
+  padding: 0.7rem;
+  border: 1px solid #82728f;
+  margin-block: 0.5rem;
+}

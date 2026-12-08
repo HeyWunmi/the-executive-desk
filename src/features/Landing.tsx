@@ -53,7 +53,7 @@ export function Landing() {
             </div>
             <div className="hero-notes">
               <span>
-                <Check size={15} /> First assessment free
+                <Check size={15} /> Two free assessment attempts
               </span>
               <span>
                 <Check size={15} /> Go at your own pace
@@ -150,8 +150,9 @@ export function Landing() {
               to <em>“here’s how.”</em>
             </h2>
             <p>
-              Your first assessment will be free. The experience is self-paced,
-              with a proposed 180-minute cumulative active-time allowance.
+              Your first two full-assessment attempts are free. The experience
+              is self-paced, with a proposed 180-minute cumulative active-time
+              allowance.
             </p>
             <Link className="text-link" to="/workspace">
               Enter your workspace <ArrowRight size={17} />

@@ -1,3 +1,5 @@
+import { Orientation } from '../features/assessment/Orientation'
+import { Results } from '../features/assessment/Results'
 import { Assessment } from '../features/assessment/Assessment'
 import { useEffect } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
@@ -8,9 +10,7 @@ import { Profile } from '../features/profile/Profile'
 import { AuthPage } from '../features/auth/AuthPage'
 import {
   Dashboard,
-  MissionPlaceholder,
   Onboarding,
-  ToolPlaceholder,
   Workspace,
 } from '../features/workspace/Workspace'
 function RouteEffects() {
@@ -58,21 +58,16 @@ export function App() {
           <Route path="/workspace" element={<Workspace />}>
             <Route index element={<Dashboard />} />
             <Route path="onboarding" element={<Onboarding />} />
+            <Route path="orientation" element={<Orientation />} />
             {['calendar', 'chat', 'documents'].map((tool) => (
-              <Route
-                key={tool}
-                path={tool}
-                element={<ToolPlaceholder tool={tool} />}
-              />
+              <Route key={tool} path={tool} element={<Assessment />} />
             ))}
+            <Route path="results" element={<Results />} />
             <Route path="inbox" element={<Assessment />} />
             <Route path="tasks" element={<Assessment tasksOnly />} />
             <Route path="missions/1" element={<Assessment />} />
             <Route path="profile" element={<Profile />} />
-            <Route
-              path="missions/:missionId"
-              element={<MissionPlaceholder />}
-            />
+            <Route path="missions/:missionId" element={<Assessment />} />
           </Route>
         </Route>
         <Route

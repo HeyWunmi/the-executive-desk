@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { missions } from '../workspace/missions'
 import { command, type Assessment } from './api'
 export function AssessmentProgress() {
   const [data, setData] = useState<Assessment | null>(null),
@@ -36,21 +37,37 @@ export function AssessmentProgress() {
             {!data
               ? 'Not started'
               : data.status === 'submitted'
-                ? 'Mission 1 submitted · evaluation pending'
-                : 'Mission 1 in progress'}
+                ? 'Current mission submitted'
+                : `Mission ${data.mission ?? 1} in progress`}
           </p>
           <progress
             max={5}
-            value={data?.status === 'submitted' ? 1 : 0}
+            value={data?.terminal_missions ?? 0}
             aria-label="Missions submitted"
           />
           <p>
             {data ? Math.floor(data.active_seconds / 60) : 0} active minutes
             used of {data ? Math.floor(data.global_limit_seconds / 60) : 180}.
-            Missions 2–5 are not yet available.
+            Two free full-assessment attempts. {data?.attempts_remaining ?? 2}{' '}
+            remain after the current attempt.
           </p>
         </>
       )}
+      <ol>
+        {missions.map((m) => (
+          <li key={m.id}>
+            {m.title} ·{' '}
+            {Number(m.id) <= (data?.terminal_missions ?? 0)
+              ? 'Submitted'
+              : Number(m.id) === (data?.mission ?? 1)
+                ? 'Current'
+                : 'Locked until previous mission finishes'}
+          </li>
+        ))}
+      </ol>
+      <Link className="text-link" to="/workspace/results">
+        Review saved results
+      </Link>
       <Link className="button primary" to="/workspace/inbox">
         {data ? 'Open saved assessment' : 'Open Mission 1'}
       </Link>

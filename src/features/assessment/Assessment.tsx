@@ -1,5 +1,8 @@
+import { MissionGuide } from './MissionGuide'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Workboard } from './Workboard'
+import { ResultView } from './Results'
 import { Countdown } from './Countdown'
 import { command, type Assessment as Snapshot } from './api'
 export function Assessment({
@@ -21,6 +24,16 @@ export function Assessment({
     [mode, setMode] = useState('reply'),
     [task, setTask] = useState(''),
     [confirm, setConfirm] = useState(false)
+  const [workEdits, setWorkEdits] = useState<string[]>([])
+  const onWorkDirty = useCallback((id: string, unsaved: boolean) => {
+    setWorkEdits((old) =>
+      unsaved
+        ? old.includes(id)
+          ? old
+          : [...old, id]
+        : old.filter((x) => x !== id),
+    )
+  }, [])
   const [ownsTab, setOwnsTab] = useState(!navigator.locks)
   const current = useRef<Snapshot | null>(null),
     inFlight = useRef(false),
@@ -53,7 +66,7 @@ export function Assessment({
             expired
               ? 'The time allowance has ended. Previously saved work was submitted; no further changes were applied.'
               : action === 'submit'
-                ? 'Submitted for evaluation.'
+                ? 'Mission submitted.'
                 : action === 'pause'
                   ? 'Paused. Saved changes are safe.'
                   : 'Saved to your assessment.',
@@ -102,6 +115,7 @@ export function Assessment({
         'executive-desk-assessment-tab',
         { signal: controller.signal },
         async () => {
+          if (controller.signal.aborted) return
           acquired = true
           clearTimeout(waiting)
           setError('')
@@ -214,7 +228,13 @@ export function Assessment({
   if (loading) return <p role="status">Loading your assessment…</p>
   return (
     <section className="assessment">
-      <h1>Find your priorities</h1>
+      <h1>
+        {data?.result
+          ? 'Your assessment results'
+          : data
+            ? `Mission ${data.mission ?? 1}: ${data.state.title}`
+            : 'Your workplace assessment'}
+      </h1>
       {error && (
         <div role="alert" className="notice">
           {error}{' '}
@@ -234,41 +254,52 @@ export function Assessment({
       </p>
       {!data ? (
         <div className="welcome-card">
-          <h2>Your first assessment</h2>
+          <h2>Ready for your first mission?</h2>
           <p>
-            Work as Daniel Okafor’s assistant. Triage a simulated inbox,
+            <Link to="/workspace/orientation" className="text-link">
+              Try the untimed practice desk first
+            </Link>
+          </p>
+          <p>
+            Work as Daniel Okafor’s assistant. Read a simulated inbox,
             communicate decisions and create follow-ups. Nothing sends real
             email.
           </p>
           <p>
-            Your first attempt is free. The server assigns a scenario once. The
+            Each attempt covers five sequential missions. A retake uses a
+            different scenario set. The server assigns your set once. The
             cumulative allowance is 180 active minutes across five missions,
-            with a configurable 35-minute pilot allocation for Mission 1; only
-            Mission 1 is available. Submitting queues your work for evaluation,
-            not certification.
+            with configurable mission allocations of 35, 30, 45, 35 and 35
+            minutes. Submit each mission to unlock the next. Results follow all
+            five missions; no certificate is issued.
           </p>
           <button
             className="button primary"
             disabled={busy || !ownsTab}
             onClick={() => void run('start')}
           >
-            Begin Mission 1
+            Begin assessment
           </button>
         </div>
       ) : (
         <>
           <div className="assessment-toolbar">
-            <strong>{data.state.title}</strong>
+            <strong>
+              Attempt {data.attempt_number ?? 'test'} ·{' '}
+              {data.attempts_remaining ?? 'test'} remaining after this attempt
+            </strong>
             {data.is_test && (
               <strong>AUTHORIZED TEST · Not eligible for certification</strong>
             )}
-            <Countdown
-              snapshot={data}
-              onExpired={() => void run('heartbeat')}
-            />
+            {data.status === 'in_progress' && (
+              <Countdown
+                snapshot={data}
+                onExpired={() => void run('heartbeat')}
+              />
+            )}
             <span>
               {data.status === 'submitted'
-                ? 'Submitted · evaluation pending'
+                ? 'Mission submitted'
                 : data.token
                   ? 'Session active'
                   : 'Session paused / another tab active'}
@@ -293,29 +324,90 @@ export function Assessment({
                 </button>
               ))}
           </div>
-          <p className="small">
-            Time is measured on the server. Pauses follow 2 minutes without
-            keyboard/click activity or a hidden page, checked every 20 seconds.
-            A lost connection or closed tab can count up to 60 additional
-            seconds. Save drafts before leaving. Use one assessment tab. Your
-            saved session can resume after navigation.
-          </p>
-          <details open className="executive-instructions">
-            <summary>Daniel’s instructions · scripted briefing</summary>
-            <p>{data.state.briefing}</p>
-            <p>
-              Prioritize the inbox, send Daniel your recommendation, and record
-              follow-ups. New messages may arrive as you work.
-            </p>
+          {data.status === 'in_progress' && (
+            <details className="timing-help">
+              <summary>Taking a break or losing connection</summary>
+              <p>
+                Use Pause for a break. The session also pauses after 2 minutes
+                without activity or when the page is hidden, checked every 20
+                seconds. A closed tab or lost connection can count up to 60 more
+                seconds. Your saved work stays here; resume in one assessment
+                tab. Save changes before leaving.
+              </p>
+            </details>
+          )}
+          <details
+            open={data.status === 'in_progress'}
+            className="mission-instructions"
+          >
+            <summary>Mission brief and checklist</summary>
+            <MissionGuide
+              key={`guide-${data.id}-${data.mission}`}
+              mission={data.mission ?? 1}
+              briefing={data.state.briefing}
+            />
           </details>
           {data.status === 'submitted' && (
             <div className="notice">
-              Your work is saved and read-only. Evidence is queued for validated
-              automated evaluation; ambiguous or failed evaluations enter an
-              exception queue. Missions 2–5 are not yet available. No
-              certificate or competency score has been awarded.
+              Your work is saved and read-only.{' '}
+              {data.mission === 5
+                ? 'All five missions are submitted.'
+                : 'Continue to the next mission.'}{' '}
+              Objective evidence is evaluated after all five missions. No
+              certificate is issued.
             </div>
           )}
+          {data.result && <ResultView result={data.result} />}
+          {data.state.workboard && (
+            <Workboard
+              key={`${data.id}-${data.mission}`}
+              onDirty={onWorkDirty}
+              collapsed={data.status === 'submitted'}
+              items={data.state.workboard}
+              contacts={data.state.contacts}
+              editable={editable}
+              run={run}
+            />
+          )}
+          {data.status === 'submitted' && (data.mission ?? 1) < 5 && (
+            <button
+              className="button primary"
+              disabled={busy || !ownsTab}
+              onClick={() => {
+                setConfirm(false)
+                setSelected('')
+                setBody('')
+                dirty.current = false
+                void run('next')
+              }}
+            >
+              Continue to Mission {(data.mission ?? 1) + 1}
+            </button>
+          )}
+          {data.attempt_status === 'submitted' && !data.result && (
+            <p role="alert">
+              Scoring requires investigation. Your evidence is saved. Retakes
+              unlock after scoring resolves; contact support.
+            </p>
+          )}
+          {data.attempt_status === 'completed' &&
+            (data.is_test || data.result?.decision !== 'pass') &&
+            (data.is_test || (data.attempts_remaining ?? 0) > 0) && (
+              <button
+                disabled={busy || !ownsTab}
+                onClick={() => {
+                  setSelected('')
+                  setBody('')
+                  dirty.current = false
+                  setConfirm(false)
+                  void run('retake')
+                }}
+              >
+                {data.is_test
+                  ? 'Begin another test attempt'
+                  : 'Begin second free attempt'}
+              </button>
+            )}
           <div className="assessment-toolbar" aria-label="Mailbox folders">
             {['inbox', 'drafts', 'sent', 'tasks'].map((f) => (
               <button
@@ -561,10 +653,10 @@ export function Assessment({
           )}
           {data.status === 'in_progress' && (
             <div className="submission-panel">
-              <h2>Submit Mission 1</h2>
+              <h2>Submit Mission {data.mission ?? 1}</h2>
               <p>
                 Review your sent messages and follow-ups. Submission is final
-                for this initial attempt. Later missions remain locked.
+                for this mission. The next mission unlocks after submission.
               </p>
               <label>
                 <input
@@ -576,7 +668,9 @@ export function Assessment({
               </label>
               <button
                 className="button primary"
-                disabled={!editable || !confirm || dirty.current}
+                disabled={
+                  !editable || !confirm || dirty.current || workEdits.length > 0
+                }
                 onClick={() => void run('submit')}
               >
                 Submit for evaluation

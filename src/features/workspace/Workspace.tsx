@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
-  ChevronRight,
   FileText,
   Inbox,
   LayoutDashboard,
@@ -69,10 +68,6 @@ export function Workspace() {
             Candidate workspace
           </span>
         </header>
-        <div className="preview-notice">
-          Mission 1 records simulated workplace actions. No real email is sent.
-          Missions 2–5 and certificates are not yet available.
-        </div>
         <main id="main-content" className="workspace-main">
           <Outlet />
         </main>
@@ -88,7 +83,7 @@ export function Dashboard() {
           <h1>Your dashboard</h1>
           <p>Get oriented, then review the five mission outlines.</p>
         </div>
-        <span className="outline-tag">First assessment free</span>
+        <span className="outline-tag">Two free assessment attempts</span>
       </div>
       <section className="welcome-card">
         <div>
@@ -101,35 +96,12 @@ export function Dashboard() {
           </Link>
         </div>
       </section>
+      <p>
+        <Link className="text-link" to="/workspace/orientation">
+          New here? Try the untimed practice desk
+        </Link>
+      </p>
       <AssessmentProgress />
-      <div className="section-heading">
-        <div>
-          <h2>Your five missions</h2>
-        </div>
-        <span className="muted small">Complete in sequence when available</span>
-      </div>
-      <div className="mission-grid">
-        {missions.map((mission) => (
-          <article className="mission-card" key={mission.id}>
-            <div className="mission-top">
-              <span className="mission-number">0{mission.id}</span>
-              <span className="small muted">
-                {mission.id === '1' ? 'Available' : 'Not yet available'}
-              </span>
-            </div>
-            <p className="eyebrow">{mission.category}</p>
-            <h3>{mission.title}</h3>
-            <p>{mission.description}</p>
-            <Link
-              to={`/workspace/missions/${mission.id}`}
-              className="text-link"
-            >
-              {mission.id === '1' ? 'Open Mission 1' : 'View mission outline'}{' '}
-              <ChevronRight size={16} />
-            </Link>
-          </article>
-        ))}
-      </div>
     </>
   )
 }
@@ -176,13 +148,13 @@ export function Onboarding() {
           </li>
         </ul>
         <p className="notice">
-          Mission 1 includes a persistent inbox, active-time tracking and
-          workplace updates. AI conversations and later missions are not yet
-          available.
+          Five missions combine inbox, scheduling, communication, operations and
+          executive judgment. Rules evaluate objective recorded actions; AI
+          grading is disabled.
         </p>
         <div className="actions">
-          <Link className="button primary" to="/workspace/missions/1">
-            Open Mission 1 <ArrowRight size={17} />
+          <Link className="button primary" to="/workspace/orientation">
+            Try the practice desk <ArrowRight size={17} />
           </Link>
           <Link className="text-link" to="/workspace">
             Back to dashboard

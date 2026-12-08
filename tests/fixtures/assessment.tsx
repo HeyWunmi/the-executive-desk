@@ -1,3 +1,4 @@
+import { Orientation } from '../../src/features/assessment/Orientation'
 // Test-only entry, never included in Vite's production index.html build.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -23,6 +24,11 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={<Workspace />}>
           <Route index element={<Assessment execute={execute} />} />
+          <Route path="workspace/orientation" element={<Orientation />} />
+          <Route
+            path="workspace/inbox"
+            element={<Assessment execute={execute} />}
+          />
         </Route>
       </Routes>
     </MemoryRouter>

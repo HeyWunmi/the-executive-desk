@@ -19,7 +19,46 @@ export interface Correspondence {
   body: string
   saved_at: string
 }
+export interface WorkItem {
+  id: string
+  kind: 'meeting' | 'case' | 'task' | 'document'
+  title: string
+  description: string
+  options: string[]
+  start_at?: string
+  end_at?: string
+  owner?: string
+  channel?: string
+  decision?: string
+  reference?: string
+  done?: boolean
+  dependencies?: string[]
+}
+export interface Result {
+  is_test?: boolean
+  test_only?: boolean
+  safety_review_required?: boolean
+  safety_review_missions?: number[]
+  score: number
+  decision: 'pass' | 'fail' | 'provisional'
+  missions: { mission: number; score: number }[]
+  competencies: { skill: string; score: number }[]
+  feedback: {
+    skill: string
+    summary: string
+    evidence_ids: string[]
+    review_missions?: number[]
+  }[]
+  policy_version: string
+  certification_eligible: false
+}
 export interface Assessment {
+  mission?: number
+  attempt_status?: string
+  terminal_missions?: number
+  attempt_number?: number
+  attempts_remaining?: number | null
+  result?: Result | null
   is_test: boolean
   mission_active_seconds: number
   mission_limit_seconds: number
@@ -36,6 +75,7 @@ export interface Assessment {
   running: boolean
   submitted_at: string | null
   state: {
+    workboard?: WorkItem[]
     title: string
     briefing: string
     contacts: string[]
@@ -82,7 +122,7 @@ export async function command(
     `assessment-lease:${auth.session?.user.id ?? 'anonymous'}`,
     payload,
     async (request) => {
-      const { data, error } = await client.rpc('assessment_command', {
+      const { data, error } = await client.rpc('suite_command', {
         p_command: action,
         p_payload: request,
       })
@@ -95,4 +135,19 @@ export async function command(
       return data as Assessment | null
     },
   )
+}
+
+export async function results(): Promise<
+  {
+    id: string
+    attempt_number: number | null
+    is_test: boolean
+    status: string
+    result: Result | null
+  }[]
+> {
+  if (!supabase) throw new Error('Authentication is not configured.')
+  const { data, error } = await supabase.rpc('assessment_results')
+  if (error) throw new Error('Unable to load assessment results.')
+  return data
 }

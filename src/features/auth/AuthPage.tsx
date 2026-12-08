@@ -89,7 +89,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           <h1>{register ? 'Take your seat.' : 'Welcome back.'}</h1>
           <p>
             {register
-              ? 'Create your candidate account. Your first assessment is free.'
+              ? 'Create your candidate account. Your first two full-assessment attempts are free.'
               : 'Sign in to your candidate workspace.'}
           </p>
           {!authConfigured && (

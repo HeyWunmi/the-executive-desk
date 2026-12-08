@@ -1,12 +1,14 @@
 # Phase 3 pilot deployment and acceptance
 
+Historical PR #5 documentation. Those migrations are now deployed: do not rerun or edit them. For current changes use [the forward-only five-mission guide](FIVE_MISSIONS.md).
+
 PR #5 builds on the merged Phase 2 authentication/profile foundation. This is pilot infrastructure, not a calibrated certification system. No certificates are issued.
 
 ## Three separate deployments
 
 ### 1. Public application and database structure
 
-PR #5 has not been deployed, so apply the revised `supabase/migrations/202612040001_assessment_engine.sql` ONCE after the existing Phase 2 migration. In Supabase SQL Editor, execute the complete file as database owner. It is transactional. Do not rerun Phase 2. An already-applied earlier PR #5 draft needs an explicit database upgrade, not rerunning this CREATE migration; stop and report that situation.
+At the time of PR #5, the initial installation used `supabase/migrations/202612040001_assessment_engine.sql` ONCE after the existing Phase 2 migration. In Supabase SQL Editor, execute the complete file as database owner. It is transactional. Do not rerun Phase 2. An already-applied earlier PR #5 draft needs an explicit database upgrade, not rerunning this CREATE migration; stop and report that situation.
 
 Keep `assessment_private` out of Supabase API exposed schemas. Anonymous/candidate roles have no grants to its tables; all tables have RLS. Authenticated candidates can only call their assessment command and the administrator-gated reset function. Only `service_role` can import content, configure timing, or operate grading jobs. Definer functions fix `search_path` and never accept a candidate identity for normal assessment operations. Existing auth/profile policies are unchanged.
 
