@@ -1,52 +1,106 @@
 import { useEffect, useState } from 'react'
 import { results, type Result } from './api'
+const skillNames: Record<string, string> = {
+  prioritization: 'Choosing priorities',
+  coordination: 'Coordinating people and meetings',
+  authorization: 'Working within your authority',
+  execution: 'Following through in the right order',
+  record_accuracy: 'Keeping records accurate',
+}
 export function ResultView({ result }: { result: Result }) {
+  const pilot =
+    result.is_test || result.test_only || result.decision === 'provisional'
   return (
-    <section className="panel">
-      <h2>
-        {result.decision === 'provisional'
-          ? 'Provisional pilot result'
-          : result.decision === 'pass'
-            ? 'Passed'
-            : 'Not yet passed'}
-      </h2>
-      <p>Overall score: {result.score}%</p>
-      {result.decision === 'provisional' && (
+    <section className="result-dashboard" aria-label="Assessment result">
+      <div className="result-overview">
+        <div>
+          <p className="eyebrow">ASSESSMENT RESULT</p>
+          <h2>
+            {pilot
+              ? 'Pilot result — not a certification'
+              : result.decision === 'pass'
+                ? 'Passed'
+                : 'Not yet passed'}
+          </h2>
+          <p>
+            {pilot
+              ? 'Use this result to review your work. It is not an independently validated pass or fail.'
+              : 'This result covers the objective actions measured in this assessment. No certificate is issued.'}
+          </p>
+        </div>
+        <p className="overall-score">
+          <strong>{result.score}%</strong>
+          <span>Overall score</span>
+        </p>
+      </div>
+      {result.safety_review_required && (
+        <p className="notice">
+          A required safety condition was not met in mission(s){' '}
+          {result.safety_review_missions?.join(', ') || 'shown below'}. Review
+          your recorded decisions against the instructions before another
+          attempt. A high score does not override a safety failure.
+        </p>
+      )}
+      <h3>Your five missions</h3>
+      <div className="mission-results">
+        {result.missions.map((m) => (
+          <div key={m.mission}>
+            <span>Mission {m.mission}</span>
+            <strong>{m.score}%</strong>
+            <progress
+              aria-label={`Mission ${m.mission} score`}
+              max={100}
+              value={m.score}
+            />
+          </div>
+        ))}
+      </div>
+      <h3>What your saved work shows</h3>
+      {result.feedback.some((f) => !f.review_missions) && (
         <p>
-          These rules have not been independently calibrated. This is not a
-          validated pass/fail decision.
+          This older result has limited feedback. Review the original mission
+          instructions alongside your saved work; no new diagnosis has been
+          inferred.
         </p>
       )}
       <p>
-        Scores cover objective workplace actions only. Writing quality, empathy
-        and broader professional competence are not numerically assessed. No
-        certificate is issued.
+        These skills are measured from saved actions, not from how many times
+        you clicked. Writing style, empathy and broader professional competence
+        are not scored.
       </p>
-      <ul>
-        {result.missions.map((m) => (
-          <li key={m.mission}>
-            Mission {m.mission}: {m.score}%
-          </li>
-        ))}
-      </ul>
-      <h3>Objective skills</h3>
-      <ul>
-        {result.competencies.map((c) => (
-          <li key={c.skill}>
-            {c.skill.replaceAll('_', ' ')}: {c.score}%
-          </li>
-        ))}
-      </ul>
-      {result.feedback.map((f) => (
-        <p key={f.skill}>
-          <strong>{f.skill.replaceAll('_', ' ')}</strong>: {f.summary}{' '}
-          {f.evidence_ids.length > 0 && (
-            <small>
-              Supported by {f.evidence_ids.length} recorded actions.
-            </small>
-          )}
-        </p>
-      ))}
+      {result.competencies.map((c) => {
+        const f = result.feedback.find((x) => x.skill === c.skill)
+        return (
+          <section className="skill-result" key={c.skill}>
+            <h4>
+              {skillNames[c.skill] ?? c.skill.replaceAll('_', ' ')}{' '}
+              <span>{c.score}%</span>
+            </h4>
+            {f && (
+              <>
+                {f.review_missions && (
+                  <p>
+                    {c.score > 0 && f.evidence_ids.length === 0
+                      ? 'This score includes checks without supporting action references. It is limited evidence, not a demonstrated strength.'
+                      : f.summary}
+                  </p>
+                )}
+                {!!f.review_missions?.length && (
+                  <p>
+                    <strong>Review missions:</strong>{' '}
+                    {f.review_missions.join(', ')}.
+                  </p>
+                )}
+                <p className="small">
+                  {f.evidence_ids.length
+                    ? `${f.evidence_ids.length} saved action references support credited work in this skill.`
+                    : 'No action references support credited work in this skill. This does not necessarily mean you did no work.'}
+                </p>
+              </>
+            )}
+          </section>
+        )
+      })}
     </section>
   )
 }

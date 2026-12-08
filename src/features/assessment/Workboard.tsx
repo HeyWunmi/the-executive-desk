@@ -1,5 +1,18 @@
 import { useEffect, useState } from 'react'
 import type { WorkItem } from './api'
+const choices: Record<string, string> = {
+  hold: 'Put on hold',
+  escalate: 'Ask for a decision',
+  retain: 'Keep as planned',
+  coordinate: 'Arrange next steps',
+  approve: 'Approve',
+  cancel: 'Cancel',
+  correct: 'Correct the record',
+  secure_portal: 'Secure portal',
+  executive_briefing: 'Brief the executive',
+  internal_chat: 'Internal chat',
+  email: 'Email',
+}
 type Run = (
   action: string,
   payload: Record<string, unknown>,
@@ -57,11 +70,11 @@ function WorkItemEditor({
       setEdits((old) => old.filter((kind) => kind !== action))
   }
   return (
-    <article className="mail-detail">
+    <article className="work-item">
       <h3>{item.title}</h3>
       <p>{item.description}</p>
       {item.dependencies?.length ? (
-        <p>Dependencies: {item.dependencies.join(', ')}</p>
+        <p>Do these tasks first: {item.dependencies.join(', ')}</p>
       ) : null}
       {item.kind === 'meeting' && (
         <form
@@ -136,68 +149,77 @@ function WorkItemEditor({
           </button>
         </p>
       )}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          void save('decision', { decision, owner, channel })
-        }}
-      >
-        <label>
-          Disposition
-          <select
-            value={decision}
-            disabled={!editable}
-            required
-            onChange={(e) => {
-              setDecision(e.target.value)
-              mark('decision')
-            }}
-          >
-            <option value="">Choose disposition</option>
-            {item.options.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Responsible stakeholder
-          <select
-            value={owner}
-            disabled={!editable}
-            required
-            onChange={(e) => {
-              setOwner(e.target.value)
-              mark('decision')
-            }}
-          >
-            <option value="">Choose stakeholder</option>
-            {contacts.map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Communication channel
-          <select
-            value={channel}
-            disabled={!editable}
-            onChange={(e) => {
-              setChannel(e.target.value)
-              mark('decision')
-            }}
-          >
-            {[
-              'email',
-              'secure_portal',
-              'executive_briefing',
-              'internal_chat',
-            ].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-        </label>
-        <button disabled={!editable}>Record decision</button>
-      </form>
+      <details className="decision-form">
+        <summary>Record a next step or ask someone to decide</summary>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save('decision', { decision, owner, channel })
+          }}
+        >
+          <label>
+            What happens next?
+            <select
+              value={decision}
+              disabled={!editable}
+              required
+              onChange={(e) => {
+                setDecision(e.target.value)
+                mark('decision')
+              }}
+            >
+              <option value="">Choose a next step</option>
+              {item.options.map((x) => (
+                <option key={x} value={x}>
+                  {choices[x] ?? x.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Who is responsible?
+            <select
+              value={owner}
+              disabled={!editable}
+              required
+              onChange={(e) => {
+                setOwner(e.target.value)
+                mark('decision')
+              }}
+            >
+              <option value="">Choose a person</option>
+              {contacts.map((x) => (
+                <option key={x} value={x}>
+                  {choices[x] ?? x.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            How will you contact them?
+            <select
+              value={channel}
+              disabled={!editable}
+              onChange={(e) => {
+                setChannel(e.target.value)
+                mark('decision')
+              }}
+            >
+              {[
+                'email',
+                'secure_portal',
+                'executive_briefing',
+                'internal_chat',
+              ].map((x) => (
+                <option key={x} value={x}>
+                  {choices[x] ?? x.replaceAll('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button disabled={!editable}>Record decision</button>
+        </form>
+      </details>
       {dirty && (
         <p role="status">
           Unsaved work item edits. Save before leaving this page.
@@ -227,9 +249,9 @@ export function Workboard({
         Workplace board · calendar, decisions, documents and operations
       </summary>
       <p>
-        Use the scenario instructions to coordinate these records. Structured
-        decisions are assessed; message prose is retained as evidence but is not
-        scored for writing quality.
+        Read each item before making changes. Save meeting times and document
+        edits separately from decisions. Recording a decision does not send a
+        message; use the inbox when you need to reply.
       </p>
       {items.map((item) => (
         <WorkItemEditor

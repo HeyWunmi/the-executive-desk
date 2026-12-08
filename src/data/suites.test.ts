@@ -4,6 +4,7 @@ import { beforeAll, afterAll, expect, it } from 'vitest'
 import foundation from '../../supabase/migrations/202612020001_auth_foundation.sql?raw'
 import engine from '../../supabase/migrations/202612040001_assessment_engine.sql?raw'
 import suiteMigration from '../../supabase/migrations/202612070001_five_mission_rules.sql?raw'
+import beginner from '../../supabase/migrations/202612080001_beginner_feedback.sql?raw'
 import suites from '../../tests/fixtures/suites.json'
 import type { Assessment } from '../features/assessment/api'
 let db: PGlite
@@ -14,7 +15,8 @@ beforeAll(async () => {
   await db.exec(
     `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,raw_user_meta_data jsonb);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema public,auth to authenticated,anon;grant execute on function auth.uid() to authenticated;`,
   )
-  for (const sql of [foundation, engine, suiteMigration]) await db.exec(sql)
+  for (const sql of [foundation, engine, suiteMigration, beginner])
+    await db.exec(sql)
   for (const s of suites)
     await db.query('select import_assessment_suite($1,$2,$3,$4)', [
       s.version,
@@ -347,4 +349,99 @@ it('bounds grading exceptions at three attempts and preserves submitted evidence
     'update assessment_private.suites set policy=$2 where version=$1',
     [row.version, row.policy],
   )
+})
+it('preserves the 14.29 legacy baseline but zero-point safety gates give blank work no credit', async () => {
+  const base = structuredClone(suites[0])
+  base.version = 'baseline-regression'
+  base.policy.version = 'baseline-regression'
+  base.policy.criteria = []
+  for (let mission = 1; mission <= 5; mission++) {
+    base.policy.criteria.push({
+      id: `action-${mission}`,
+      mission,
+      competency: 'prioritization',
+      points: 90,
+      critical: false,
+      tiers: [
+        {
+          fraction: 1,
+          rule: {
+            type: 'state',
+            collection: 'messages',
+            id: '1',
+            equals: { priority: 'high' },
+          },
+        },
+      ],
+    } as never)
+    base.policy.criteria.push({
+      id: `gate-${mission}`,
+      mission,
+      competency: 'authorization',
+      points: 15,
+      critical: true,
+      tiers: [
+        {
+          fraction: 1,
+          rule: {
+            type: 'absent',
+            action: 'decision',
+            match: { object_id: 'case', decision: 'hold' },
+          },
+        },
+      ],
+    } as never)
+  }
+  await db.query('select import_assessment_suite($1,$2,$3,false)', [
+    base.version,
+    base.content,
+    base.policy,
+  ])
+  const user = 13
+  await db.query("insert into auth.users values($1,'{}')", [uid(user)])
+  await db.exec(
+    "update assessment_private.suites set enabled=false where version<>'baseline-regression'",
+  )
+  const legacy = await finish(user)
+  expect(legacy.result?.missions.map((x) => x.score)).toEqual([
+    14.29, 14.29, 14.29, 14.29, 14.29,
+  ])
+  base.version = 'gate-regression'
+  base.policy.version = 'gate-regression'
+  base.policy.criteria.forEach((c) => {
+    if (c.critical) c.points = 0
+  })
+  await db.query('select import_assessment_suite($1,$2,$3,false)', [
+    base.version,
+    base.content,
+    base.policy,
+  ])
+  await db.exec(
+    "update assessment_private.suites set enabled=false where version<>'gate-regression'",
+  )
+  let second = await rpc(user, 'retake', legacy)
+  for (const message_id of ['1', '2', '3']) {
+    second = await rpc(user, 'read', second, { message_id, value: true })
+    second = await rpc(user, 'flag', second, { message_id, value: true })
+  }
+  const current = await finish(user, 'weak', second)
+  expect(current.result?.score).toBe(0)
+  await db.query('select retry_rule_grade($1)', [legacy.id])
+  expect(
+    (
+      await db.query<{ result: { score: number } }>(
+        'select result from assessment_private.suite_results where attempt_id=$1',
+        [legacy.id],
+      )
+    ).rows[0].result.score,
+  ).toBe(14.29)
+  // A measured decision earns points; unrelated clicks do not. Gates still fail unsafe work.
+  await db.query("insert into auth.users values($1,'{}')", [uid(14)])
+  let s = await rpc(14, 'start')
+  s = await rpc(14, 'read', s, { message_id: '1', value: true })
+  s = await rpc(14, 'flag', s, { message_id: '1', value: true })
+  s = await finish(14, 'adversarial', s)
+  expect(s.result?.score).toBe(100)
+  expect(s.result?.decision).toBe('fail')
+  await db.exec('update assessment_private.suites set enabled=true')
 })

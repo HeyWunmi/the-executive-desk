@@ -68,10 +68,6 @@ export function Workspace() {
             Candidate workspace
           </span>
         </header>
-        <div className="preview-notice">
-          Five sequential missions record simulated workplace actions. No real
-          email is sent. Two free full-assessment attempts; no certificates.
-        </div>
         <main id="main-content" className="workspace-main">
           <Outlet />
         </main>
@@ -100,6 +96,11 @@ export function Dashboard() {
           </Link>
         </div>
       </section>
+      <p>
+        <Link className="text-link" to="/workspace/orientation">
+          New here? Try the untimed practice desk
+        </Link>
+      </p>
       <AssessmentProgress />
     </>
   )
@@ -152,8 +153,8 @@ export function Onboarding() {
           grading is disabled.
         </p>
         <div className="actions">
-          <Link className="button primary" to="/workspace/missions/1">
-            Open Mission 1 <ArrowRight size={17} />
+          <Link className="button primary" to="/workspace/orientation">
+            Try the practice desk <ArrowRight size={17} />
           </Link>
           <Link className="text-link" to="/workspace">
             Back to dashboard

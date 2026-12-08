@@ -35,11 +35,20 @@ export interface WorkItem {
   dependencies?: string[]
 }
 export interface Result {
+  is_test?: boolean
+  test_only?: boolean
+  safety_review_required?: boolean
+  safety_review_missions?: number[]
   score: number
   decision: 'pass' | 'fail' | 'provisional'
   missions: { mission: number; score: number }[]
   competencies: { skill: string; score: number }[]
-  feedback: { skill: string; summary: string; evidence_ids: string[] }[]
+  feedback: {
+    skill: string
+    summary: string
+    evidence_ids: string[]
+    review_missions?: number[]
+  }[]
   policy_version: string
   certification_eligible: false
 }

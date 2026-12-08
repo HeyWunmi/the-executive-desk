@@ -1,3 +1,4 @@
+import { MissionGuide } from './MissionGuide'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Workboard } from './Workboard'
@@ -228,9 +229,11 @@ export function Assessment({
   return (
     <section className="assessment">
       <h1>
-        {data
-          ? `Mission ${data.mission ?? 1}: ${data.state.title}`
-          : 'Your workplace assessment'}
+        {data?.result
+          ? 'Your assessment results'
+          : data
+            ? `Mission ${data.mission ?? 1}: ${data.state.title}`
+            : 'Your workplace assessment'}
       </h1>
       {error && (
         <div role="alert" className="notice">
@@ -251,9 +254,14 @@ export function Assessment({
       </p>
       {!data ? (
         <div className="welcome-card">
-          <h2>Two free full-assessment attempts</h2>
+          <h2>Ready for your first mission?</h2>
           <p>
-            Work as Daniel Okafor’s assistant. Triage a simulated inbox,
+            <Link to="/workspace/orientation" className="text-link">
+              Try the untimed practice desk first
+            </Link>
+          </p>
+          <p>
+            Work as Daniel Okafor’s assistant. Read a simulated inbox,
             communicate decisions and create follow-ups. Nothing sends real
             email.
           </p>
@@ -283,10 +291,12 @@ export function Assessment({
             {data.is_test && (
               <strong>AUTHORIZED TEST · Not eligible for certification</strong>
             )}
-            <Countdown
-              snapshot={data}
-              onExpired={() => void run('heartbeat')}
-            />
+            {data.status === 'in_progress' && (
+              <Countdown
+                snapshot={data}
+                onExpired={() => void run('heartbeat')}
+              />
+            )}
             <span>
               {data.status === 'submitted'
                 ? 'Mission submitted'
@@ -314,20 +324,28 @@ export function Assessment({
                 </button>
               ))}
           </div>
-          <p className="small">
-            Time is measured on the server. Pauses follow 2 minutes without
-            keyboard/click activity or a hidden page, checked every 20 seconds.
-            A lost connection or closed tab can count up to 60 additional
-            seconds. Save drafts before leaving. Use one assessment tab. Your
-            saved session can resume after navigation.
-          </p>
-          <details open className="executive-instructions">
-            <summary>Daniel’s instructions · scripted briefing</summary>
-            <p>{data.state.briefing}</p>
-            <p>
-              Prioritize the inbox, send Daniel your recommendation, and record
-              follow-ups. New messages may arrive as you work.
-            </p>
+          {data.status === 'in_progress' && (
+            <details className="timing-help">
+              <summary>Taking a break or losing connection</summary>
+              <p>
+                Use Pause for a break. The session also pauses after 2 minutes
+                without activity or when the page is hidden, checked every 20
+                seconds. A closed tab or lost connection can count up to 60 more
+                seconds. Your saved work stays here; resume in one assessment
+                tab. Save changes before leaving.
+              </p>
+            </details>
+          )}
+          <details
+            open={data.status === 'in_progress'}
+            className="mission-instructions"
+          >
+            <summary>Mission brief and checklist</summary>
+            <MissionGuide
+              key={`guide-${data.id}-${data.mission}`}
+              mission={data.mission ?? 1}
+              briefing={data.state.briefing}
+            />
           </details>
           {data.status === 'submitted' && (
             <div className="notice">
@@ -381,6 +399,7 @@ export function Assessment({
                   setSelected('')
                   setBody('')
                   dirty.current = false
+                  setConfirm(false)
                   void run('retake')
                 }}
               >

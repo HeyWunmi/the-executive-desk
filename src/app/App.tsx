@@ -1,3 +1,4 @@
+import { Orientation } from '../features/assessment/Orientation'
 import { Results } from '../features/assessment/Results'
 import { Assessment } from '../features/assessment/Assessment'
 import { useEffect } from 'react'
@@ -57,6 +58,7 @@ export function App() {
           <Route path="/workspace" element={<Workspace />}>
             <Route index element={<Dashboard />} />
             <Route path="onboarding" element={<Onboarding />} />
+            <Route path="orientation" element={<Orientation />} />
             {['calendar', 'chat', 'documents'].map((tool) => (
               <Route key={tool} path={tool} element={<Assessment />} />
             ))}

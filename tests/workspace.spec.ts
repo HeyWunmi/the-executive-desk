@@ -15,6 +15,7 @@ test('public journey and anonymous workspace protection', async ({ page }) => {
     '/workspace/tasks',
     '/workspace/documents',
     '/workspace/onboarding',
+    '/workspace/orientation',
     '/workspace/missions/5',
   ]) {
     await page.goto(route)
