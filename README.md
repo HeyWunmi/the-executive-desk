@@ -139,3 +139,9 @@ Playwright includes axe WCAG A/AA checks on public/auth screens, logo loading, s
 ## Phase 3 assessment engine
 
 The five-mission assessment now uses deterministic server-side rules with two free full-assessment attempts. Authentication, profiles and historical Mission 1 records are preserved. See [migration, private import, architecture, calibration limits and staging acceptance](docs/assessment/FIVE_MISSIONS.md). Apply only the new forward-only `202612070001_five_mission_rules.sql` after the two already-deployed migrations. Private scenarios are required; the supplied drafts remain test-only and provisional pending independent calibration. The AI worker stays disabled, no OpenAI key is needed, and no certificates are issued.
+
+### V3 backend foundation (draft, not deployed)
+
+See [V3 backend foundation](docs/assessment/V3_BACKEND_FOUNDATION.md) for the versioned RPCs, private evidence boundary, compatibility rules and Milestone 3 prerequisites. The additive migrations contain no private scenarios and enable no allocations. Existing authentication/profile and v1/v2 UI remain unchanged.
+
+Run `npm run test:postgres:docker` for isolated PostgreSQL 16 security/concurrency tests (Docker required). `npm run test:postgres` accepts only an explicitly authorized empty loopback disposable database; never point it at staging or production. No additional frontend credentials are needed.
