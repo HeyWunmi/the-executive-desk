@@ -10,6 +10,15 @@ import type { ReactNode } from 'react'
 import { useAuth } from '../../auth/AuthProvider'
 import { transport, messages } from './api'
 import type { V3Transport, V3Session, CommandRequest, Draft } from './api'
+const actionNotices: Record<string, string> = {
+  share_document: 'Approved attachment sent in the simulation.',
+  relay_expense: 'Recorded approval relayed to finance. No payment was made.',
+  save_task_note: 'Investigation note saved with its source or assumption.',
+  flag_risk: 'Project risk saved.',
+  task_followup: 'Owner follow-up saved.',
+  move_project_review: 'Authorized project review move saved.',
+  verify_recipient: 'Trusted directory lookup recorded.',
+}
 const empty: Draft = {
   draft_id: 'compose',
   recipient: '',
@@ -158,15 +167,16 @@ export function SessionProvider({
         )
           setDraft({ ...empty })
         setNotice(
-          request.p_kind === 'send_message'
-            ? 'Message sent in the simulation.'
-            : request.p_kind === 'submit'
-              ? 'Mission submitted.'
-              : request.p_kind === 'pause'
-                ? 'Paused. Saved work is safe.'
-                : request.p_kind === 'heartbeat'
-                  ? ''
-                  : 'Saved.',
+          actionNotices[request.p_kind] ??
+            (request.p_kind === 'send_message'
+              ? 'Message sent in the simulation.'
+              : request.p_kind === 'submit'
+                ? 'Mission submitted.'
+                : request.p_kind === 'pause'
+                  ? 'Paused. Saved work is safe.'
+                  : request.p_kind === 'heartbeat'
+                    ? ''
+                    : 'Saved.'),
         )
         return true
       } catch (e) {

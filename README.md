@@ -147,3 +147,5 @@ See [V3 backend foundation](docs/assessment/V3_BACKEND_FOUNDATION.md) for the ve
 Run `npm run test:postgres:docker` for isolated PostgreSQL 16 security/concurrency tests (Docker required). `npm run test:postgres` accepts only an explicitly authorized empty loopback disposable database; never point it at staging or production. No additional frontend credentials are needed.
 
 V3 Milestone 3 development is documented in [V3 workplace integration](docs/assessment/V3_WORKPLACE_MILESTONE_3.md). It is stacked on the unmerged foundation and uses disabled, private versioned content; no live import or deployment is part of this change.
+
+[Milestone 4 project and communication workflows](docs/assessment/V3_MILESTONE_4.md) extend versioned V3 bundles through Mission 4. Existing bundle versions and policies remain unchanged.

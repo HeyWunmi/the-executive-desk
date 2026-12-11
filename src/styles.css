@@ -2022,3 +2022,33 @@ input:focus-visible {
     font-size: 0.82rem;
   }
 }
+
+.v3-project-grid {
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+  gap: 2rem;
+}
+.v3-project-grid form {
+  margin-block: 1.5rem;
+}
+.v3-project-grid blockquote {
+  margin: 1rem 0;
+  padding-left: 1rem;
+  border-left: 2px solid #756779;
+}
+.v3-confirm {
+  display: flex !important;
+  align-items: start;
+  gap: 0.7rem;
+  margin-block: 1.5rem;
+}
+.v3-confirm input {
+  width: auto !important;
+  margin-top: 0.3rem;
+}
+@media (max-width: 700px) {
+  .v3-project-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+}

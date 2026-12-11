@@ -33,8 +33,8 @@ export function Workspace() {
           '/inbox': '/v3/inbox',
           '/calendar': '/v3/calendar',
           '/chat': '/v3/inbox',
-          '/tasks': '/v3/followups',
-          '/documents': '/v3/references',
+          '/tasks': '/v3/project',
+          '/documents': '/v3/documents',
         }[path] ?? path)
       : path
   const [open, setOpen] = useState(false)

@@ -6,7 +6,7 @@ async function scan(path) {
     else if (/\.(js|html|json)$/.test(file)) {
       const text = await readFile(file, 'utf8')
       if (
-        /SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY|blocked_forwards|claim_assessment_grade|Synthetic integration fixture|test-rubric-1|synthetic-policy|import_assessment_suite|rule_match|retry_rule_grade|PRIVATE_.*CANARY|v3-tools-1|v3_register_workplace|source_commit|Loopback test bridge/.test(
+        /SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY|blocked_forwards|claim_assessment_grade|Synthetic integration fixture|test-rubric-1|synthetic-policy|import_assessment_suite|rule_match|retry_rule_grade|PRIVATE_.*CANARY|v3-tools-1|v3_register_workplace|v3_register_project|v3-project-1|source_commit|Loopback test bridge/.test(
           text,
         )
       )

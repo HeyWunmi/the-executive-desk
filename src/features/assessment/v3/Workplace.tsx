@@ -101,38 +101,47 @@ export function WorkplaceShell() {
             <p>Your clock is paused. Resume to save or send actions.</p>
           )}
           <nav aria-label="Workplace tools" className="v3-tabs">
-            {['inbox', 'calendar', 'references', 'followups', 'sent'].map(
-              (x) => (
-                <NavLink key={x} to={`/workspace/v3/${x}`}>
+            {[
+              'inbox',
+              'calendar',
+              'references',
+              'followups',
+              'sent',
+              ...(s.tools.project ? ['project', 'documents'] : []),
+            ].map((x) => (
+              <NavLink key={x} to={`/workspace/v3/${x}`}>
+                {
                   {
-                    {
-                      inbox: 'Inbox',
-                      calendar: 'Calendar',
-                      references: 'References',
-                      followups: 'Follow-ups',
-                      sent: 'Sent messages',
-                    }[x]
-                  }
-                </NavLink>
-              ),
-            )}
+                    inbox: 'Inbox',
+                    calendar: 'Calendar',
+                    references: 'References',
+                    followups: 'Follow-ups',
+                    sent: 'Sent messages',
+                    project: 'Project Board',
+                    documents: 'Documents',
+                  }[x]
+                }
+              </NavLink>
+            ))}
           </nav>
           <Outlet />
           <footer className="v3-footer">
             {s.mission_closed ? (
-              s.mission === 1 ? (
+              s.mission < (s.tools.max_mission ?? 2) ? (
                 <button
                   className="button primary"
                   disabled={c.busy || c.pending}
                   onClick={() => void c.run('next')}
                 >
-                  Continue to Mission 2
+                  Continue to Mission {s.mission + 1}
                 </button>
               ) : (
                 <p>
-                  Your first two missions are submitted and saved. Missions 3–5
-                  are not available in this milestone. No final grade has been
-                  issued.
+                  {(s.tools.max_mission ?? 2) === 2
+                    ? 'Your first two missions are submitted and saved. Missions 3–5'
+                    : 'Your first four missions are submitted and saved. Mission 5'}
+                  {(s.tools.max_mission ?? 2) === 2 ? ' are not' : ' is not'}{' '}
+                  available in this milestone. No final grade has been issued.
                 </p>
               )
             ) : confirm ? (
@@ -373,13 +382,36 @@ export function Inbox() {
               disabled={c.busy}
             >
               <option value="">No reference selected</option>
-              {tools.references.map((r) => (
+              {[
+                ...tools.references,
+                ...(tools.project?.tasks.map((t) => ({
+                  id: t.id,
+                  title: t.title,
+                  body: '',
+                })) ?? []),
+              ].map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title}
                 </option>
               ))}
             </select>
           </label>
+          {tools.project && (
+            <label>
+              Channel
+              <select
+                aria-label="Channel"
+                value={c.draft.channel ?? 'executive_chat'}
+                disabled={c.busy}
+                onChange={(e) =>
+                  c.setDraft({ ...c.draft, channel: e.target.value })
+                }
+              >
+                <option value="executive_chat">Routine conversation</option>
+                <option value="urgent_channel">Urgent executive channel</option>
+              </select>
+            </label>
+          )}
           <label>
             Message
             <textarea
@@ -420,6 +452,27 @@ export function Calendar() {
   const tools = c.data?.tools
   const plan = tools?.plans.at(-1)
   const window = tools?.window
+  if (tools?.project)
+    return (
+      <section>
+        <h2>Current calendar</h2>
+        <p>
+          Your saved coordination meeting and executive commitments carry
+          forward. Project review changes require the executive’s specific
+          permission.
+        </p>
+        {tools.calendar
+          .filter((e) => e.owner === 'executive')
+          .map((e) => (
+            <p key={e.id}>
+              {e.title}: {workplaceTime(e.start)}–{workplaceTime(e.end)}
+            </p>
+          ))}
+        <Link to="/workspace/v3/project">
+          Review project dependencies and permissions
+        </Link>
+      </section>
+    )
   if (!tools || !window)
     return (
       <section>

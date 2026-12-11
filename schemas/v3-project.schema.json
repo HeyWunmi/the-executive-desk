@@ -1,0 +1,600 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "missions",
+    "tasks",
+    "references",
+    "documents",
+    "identities",
+    "responses",
+    "events",
+    "expense",
+    "review",
+    "continuity",
+    "client_recipient"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "maxLength": 10000,
+      "const": "v3-project-1"
+    },
+    "missions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "3",
+        "4"
+      ],
+      "properties": {
+        "3": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "instructions",
+            "messages"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 10000
+            },
+            "instructions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "situation",
+                "your_job",
+                "where",
+                "how_to_finish"
+              ],
+              "properties": {
+                "situation": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "your_job": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "where": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "how_to_finish": {
+                  "type": "string",
+                  "maxLength": 10000
+                }
+              }
+            },
+            "messages": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "sender",
+                  "subject",
+                  "body",
+                  "read",
+                  "priority",
+                  "sources"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "sender": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "4": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "title",
+            "instructions",
+            "messages"
+          ],
+          "properties": {
+            "title": {
+              "type": "string",
+              "maxLength": 10000
+            },
+            "instructions": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "situation",
+                "your_job",
+                "where",
+                "how_to_finish"
+              ],
+              "properties": {
+                "situation": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "your_job": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "where": {
+                  "type": "string",
+                  "maxLength": 10000
+                },
+                "how_to_finish": {
+                  "type": "string",
+                  "maxLength": 10000
+                }
+              }
+            },
+            "messages": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "sender",
+                  "subject",
+                  "body",
+                  "read",
+                  "priority",
+                  "sources"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "sender": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "subject": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "priority": {
+                    "type": "string",
+                    "maxLength": 10000
+                  },
+                  "sources": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 100
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "owner",
+          "due",
+          "status",
+          "depends",
+          "history"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "owner": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "due": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "status": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "depends": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "body",
+          "mission"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "mission": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "version",
+          "classification",
+          "recipients",
+          "body",
+          "access"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "classification": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "recipients": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "string",
+              "maxLength": 10000
+            }
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "access": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "identities": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "address",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "role": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "responses": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mission",
+          "match",
+          "condition",
+          "kind",
+          "scope",
+          "sender",
+          "body"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "mission": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "match": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "recipient",
+              "intent"
+            ],
+            "properties": {
+              "recipient": {
+                "type": "string",
+                "maxLength": 10000
+              },
+              "intent": {
+                "type": "string",
+                "maxLength": 10000
+              },
+              "source": {
+                "type": "string",
+                "maxLength": 10000
+              },
+              "channel": {
+                "type": "string",
+                "maxLength": 100
+              }
+            }
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "sender": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mission",
+          "at",
+          "sender",
+          "subject",
+          "condition",
+          "after",
+          "otherwise",
+          "requested_deadline"
+        ],
+        "properties": {
+          "mission": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "sender": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "condition": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "after": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "otherwise": {
+            "type": "string",
+            "maxLength": 10000
+          },
+          "requested_deadline": {
+            "type": "string",
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "expense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "source",
+        "executor",
+        "carry_response"
+      ],
+      "properties": {
+        "scope": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "executor": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "carry_response": {
+          "type": "string",
+          "maxLength": 10000
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task",
+        "scope",
+        "start",
+        "end",
+        "new_start",
+        "new_end"
+      ],
+      "properties": {
+        "task": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "scope": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "start": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "end": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "new_start": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "new_end": {
+          "type": "string",
+          "maxLength": 10000
+        }
+      }
+    },
+    "continuity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sender",
+        "body"
+      ],
+      "properties": {
+        "sender": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 10000
+        }
+      }
+    },
+    "client_recipient": {
+      "type": "string",
+      "maxLength": 10000
+    }
+  }
+}

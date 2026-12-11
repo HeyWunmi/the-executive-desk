@@ -1,3 +1,4 @@
+import { validateProject } from './validate-v3-project.mjs'
 // Explicitly local-only in this milestone. Never prints bundle content or credentials.
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
@@ -6,6 +7,7 @@ const file = process.argv[2]
 if (!file) throw new Error('Provide a compiled private file path.')
 const bundle = JSON.parse(readFileSync(file, 'utf8'))
 validateTools(bundle)
+validateProject(bundle)
 if (process.argv[3] === '--import-local') {
   const url = new URL(process.env.SUPABASE_URL ?? '')
   if (
@@ -20,7 +22,10 @@ if (process.argv[3] === '--import-local') {
   const client = createClient(url.href, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const { error } = await client.rpc('v3_register_workplace', { p: bundle })
+  const { error } = await client.rpc(
+    bundle.bundle.project ? 'v3_register_project' : 'v3_register_workplace',
+    { p: bundle },
+  )
   if (error)
     throw new Error(
       'Registration failed; inspect the private service audit without publishing content.',
