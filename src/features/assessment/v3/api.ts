@@ -43,6 +43,7 @@ export interface V3Session {
   tools: null | {
     max_mission?: number
     project?: ProjectState
+    travel?: TravelState
     supported: boolean
     title: string
     instructions: Record<string, string>
@@ -214,4 +215,105 @@ Object.assign(messages, {
     'Review the document and recipient, then confirm the send.',
   task_unavailable: 'This task is not available.',
   tool_unavailable: 'This tool is not available in this mission.',
+})
+
+export interface TravelEvaluation {
+  feasible: boolean
+  issues: string[]
+  outbound: string
+  return: string
+  hotel: string
+  nights: number
+  previous_day: boolean
+  total_ngn: number | null
+  flight_ngn: number
+  hotel_ngn: number
+  meals_ngn: number
+  ground_ngn: number
+  fees_ngn: number
+  prior_cost_ngn: number
+  leave_origin_at: string
+  destination_ready_at: string
+  leave_hotel_at: string
+  earliest_return_departure: string
+}
+export interface TravelPlan {
+  outbound: string
+  return: string
+  hotel: string
+  recommendation: string
+  revision: number
+  status: string
+  approval: string
+  evaluation: TravelEvaluation
+}
+export interface TravelState {
+  requirements: {
+    destination: string
+    meeting_start: string
+    return_meeting_end: string
+    departure_release: string
+    return_earliest: string
+    return_latest: string
+    flight_cap_ngn: number
+    hotel_cap_ngn: number
+    ground_package_ngn: number
+    ground_includes: string
+    meal_allowance_ngn_per_night: number
+    fees_ngn: number
+    transfer_minutes: number
+    checkin_before_departure_minutes: number
+    airport_exit_minutes: number
+    outbound_home_to_airport_minutes: number
+    venue_arrival_buffer_minutes: number
+    change_fee_ngn: number
+  }
+  notes: string[]
+  outbound: TravelFlight[]
+  returns: TravelFlight[]
+  hotels: {
+    id: string
+    name: string
+    night_ngn: number
+    venue_minutes: number
+    breakfast: boolean
+    wifi: boolean
+    cancellation: string
+  }[]
+  withdrawn: string[]
+  plan: TravelPlan | null
+  comparisons: TravelEvaluation[]
+  departure_permission: boolean
+  alert_acknowledged: boolean
+  event_received: boolean
+  reservation: {
+    id: string
+    status: string
+    total_ngn: number
+    cancellation_cost_ngn?: number
+  } | null
+  no_solution: boolean
+  sunk_cost_ngn: number
+}
+export interface TravelFlight {
+  id: string
+  depart: string
+  arrive: string
+  fare_ngn: number
+}
+Object.assign(messages, {
+  current_permission_required:
+    'Current permission is required for this exact change. Review the plan and request approval.',
+  acknowledge_travel_alert:
+    'Read and acknowledge the travel alert before reserving.',
+  cancel_reservation_first:
+    'Cancel the current fictional reservation before changing the itinerary. Review the cancellation costs first.',
+  already_reserved: 'This itinerary already has a fictional reservation.',
+  proposal_required: 'Save an itinerary proposal first.',
+  inventory_unavailable:
+    'Choose flights and a hotel from the available inventory.',
+  routing_remains_available:
+    'A routing remains available under the published requirements, including possible departure permission. Review the options before reporting that none works.',
+  departure_already_permitted:
+    'Departure-day permission has already been received.',
 })

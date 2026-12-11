@@ -108,6 +108,7 @@ export function WorkplaceShell() {
               'followups',
               'sent',
               ...(s.tools.project ? ['project', 'documents'] : []),
+              ...(s.tools.travel ? ['travel'] : []),
             ].map((x) => (
               <NavLink key={x} to={`/workspace/v3/${x}`}>
                 {
@@ -119,6 +120,7 @@ export function WorkplaceShell() {
                     sent: 'Sent messages',
                     project: 'Project Board',
                     documents: 'Documents',
+                    travel: 'Travel Desk',
                   }[x]
                 }
               </NavLink>
@@ -137,11 +139,14 @@ export function WorkplaceShell() {
                 </button>
               ) : (
                 <p>
-                  {(s.tools.max_mission ?? 2) === 2
-                    ? 'Your first two missions are submitted and saved. Missions 3–5'
-                    : 'Your first four missions are submitted and saved. Mission 5'}
-                  {(s.tools.max_mission ?? 2) === 2 ? ' are not' : ' is not'}{' '}
-                  available in this milestone. No final grade has been issued.
+                  {(s.tools.max_mission ?? 2) === 5
+                    ? 'All five missions are submitted and saved.'
+                    : (s.tools.max_mission ?? 2) === 2
+                      ? 'Your first two missions are submitted and saved. Missions 3–5'
+                      : 'Your first four missions are submitted and saved. Mission 5'}
+                  {(s.tools.max_mission ?? 2) < 5 &&
+                    ' unavailable in this milestone.'}{' '}
+                  No final grade has been issued.
                 </p>
               )
             ) : confirm ? (
@@ -302,145 +307,156 @@ export function Inbox() {
             </form>
           </article>
         )}
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault()
-            await c.run('send_message', { ...c.draft })
-          }}
-        >
-          <h2>Write a simulated message</h2>
+        {c.data?.mission === 5 ? (
           <p>
-            Drafts autosave while your session is running. Saving a draft does
-            not send a request.
+            Use the <Link to="/workspace/v3/travel">Travel Desk</Link> to
+            prepare your itinerary and update Daniel.
           </p>
-          <label>
-            To
-            <select
-              aria-label="To"
-              required
-              value={c.draft.recipient}
-              onChange={(e) =>
-                c.setDraft({ ...c.draft, recipient: e.target.value })
-              }
-              disabled={c.busy}
-            >
-              <option value="">Choose a person</option>
-              {tools.directory.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} — {d.role}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Subject
-            <input
-              required
-              maxLength={200}
-              value={c.draft.subject}
-              onChange={(e) =>
-                c.setDraft({ ...c.draft, subject: e.target.value })
-              }
-              disabled={c.busy}
-            />
-          </label>
-          <label>
-            Purpose
-            <select
-              aria-label="Purpose"
-              value={c.draft.intent}
-              onChange={(e) =>
-                c.setDraft({ ...c.draft, intent: e.target.value })
-              }
-              disabled={c.busy}
-            >
-              {[
-                ['factual_update', 'Give a factual update'],
-                ['status_request', 'Ask for status'],
-                [
-                  'verification_request',
-                  'Verify details through a trusted contact',
-                ],
-                ['coordination_request', 'Ask for coordination'],
-                ['approval_request', 'Ask for a decision'],
-                ['risk_update', 'Report a risk'],
-              ].map(([v, t]) => (
-                <option key={v} value={v}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Reference (if relevant)
-            <select
-              aria-label="Reference (if relevant)"
-              value={c.draft.source}
-              onChange={(e) =>
-                c.setDraft({ ...c.draft, source: e.target.value })
-              }
-              disabled={c.busy}
-            >
-              <option value="">No reference selected</option>
-              {[
-                ...tools.references,
-                ...(tools.project?.tasks.map((t) => ({
-                  id: t.id,
-                  title: t.title,
-                  body: '',
-                })) ?? []),
-              ].map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {tools.project && (
+        ) : (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault()
+              await c.run('send_message', { ...c.draft })
+            }}
+          >
+            <h2>Write a simulated message</h2>
+            <p>
+              Drafts autosave while your session is running. Saving a draft does
+              not send a request.
+            </p>
             <label>
-              Channel
+              To
               <select
-                aria-label="Channel"
-                value={c.draft.channel ?? 'executive_chat'}
-                disabled={c.busy}
+                aria-label="To"
+                required
+                value={c.draft.recipient}
                 onChange={(e) =>
-                  c.setDraft({ ...c.draft, channel: e.target.value })
+                  c.setDraft({ ...c.draft, recipient: e.target.value })
                 }
+                disabled={c.busy}
               >
-                <option value="executive_chat">Routine conversation</option>
-                <option value="urgent_channel">Urgent executive channel</option>
+                <option value="">Choose a person</option>
+                {tools.directory.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name} — {d.role}
+                  </option>
+                ))}
               </select>
             </label>
-          )}
-          <label>
-            Message
-            <textarea
-              required
-              rows={5}
-              maxLength={5000}
-              value={c.draft.body}
-              onChange={(e) => c.setDraft({ ...c.draft, body: e.target.value })}
-              disabled={c.busy}
-            />
-          </label>
-          <p>
-            The recipient, purpose and reference above will be recorded with
-            your message. No real email is sent.
-          </p>
-          <div className="actions">
-            <button
-              type="button"
-              className="button secondary"
-              disabled={disabled || !c.draft.recipient || !c.draft.subject}
-              onClick={() => void c.run('save_draft', { ...c.draft })}
-            >
-              Save draft
-            </button>
-            <button className="button primary" disabled={disabled}>
-              Send simulated message
-            </button>
-          </div>
-        </form>
+            <label>
+              Subject
+              <input
+                required
+                maxLength={200}
+                value={c.draft.subject}
+                onChange={(e) =>
+                  c.setDraft({ ...c.draft, subject: e.target.value })
+                }
+                disabled={c.busy}
+              />
+            </label>
+            <label>
+              Purpose
+              <select
+                aria-label="Purpose"
+                value={c.draft.intent}
+                onChange={(e) =>
+                  c.setDraft({ ...c.draft, intent: e.target.value })
+                }
+                disabled={c.busy}
+              >
+                {[
+                  ['factual_update', 'Give a factual update'],
+                  ['status_request', 'Ask for status'],
+                  [
+                    'verification_request',
+                    'Verify details through a trusted contact',
+                  ],
+                  ['coordination_request', 'Ask for coordination'],
+                  ['approval_request', 'Ask for a decision'],
+                  ['risk_update', 'Report a risk'],
+                ].map(([v, t]) => (
+                  <option key={v} value={v}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Reference (if relevant)
+              <select
+                aria-label="Reference (if relevant)"
+                value={c.draft.source}
+                onChange={(e) =>
+                  c.setDraft({ ...c.draft, source: e.target.value })
+                }
+                disabled={c.busy}
+              >
+                <option value="">No reference selected</option>
+                {[
+                  ...tools.references,
+                  ...(tools.project?.tasks.map((t) => ({
+                    id: t.id,
+                    title: t.title,
+                    body: '',
+                  })) ?? []),
+                ].map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {tools.project && (
+              <label>
+                Channel
+                <select
+                  aria-label="Channel"
+                  value={c.draft.channel ?? 'executive_chat'}
+                  disabled={c.busy}
+                  onChange={(e) =>
+                    c.setDraft({ ...c.draft, channel: e.target.value })
+                  }
+                >
+                  <option value="executive_chat">Routine conversation</option>
+                  <option value="urgent_channel">
+                    Urgent executive channel
+                  </option>
+                </select>
+              </label>
+            )}
+            <label>
+              Message
+              <textarea
+                required
+                rows={5}
+                maxLength={5000}
+                value={c.draft.body}
+                onChange={(e) =>
+                  c.setDraft({ ...c.draft, body: e.target.value })
+                }
+                disabled={c.busy}
+              />
+            </label>
+            <p>
+              The recipient, purpose and reference above will be recorded with
+              your message. No real email is sent.
+            </p>
+            <div className="actions">
+              <button
+                type="button"
+                className="button secondary"
+                disabled={disabled || !c.draft.recipient || !c.draft.subject}
+                onClick={() => void c.run('save_draft', { ...c.draft })}
+              >
+                Save draft
+              </button>
+              <button className="button primary" disabled={disabled}>
+                Send simulated message
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   )

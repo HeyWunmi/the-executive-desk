@@ -1504,7 +1504,139 @@ test(
         .click()
       await pp.getByRole('button', { name: 'Confirm submission' }).click()
       await pp.getByText(/first four missions are submitted/).waitFor()
+      await pp.close()
+      const travel = await travelStart(60)
+      c = travel.c
+      await command(c, travel.s, 'pause')
+      const tp = await context.newPage()
+      tp.on('pageerror', (e) => {
+        errors.push(e.message)
+        console.error('Travel browser error:', e.message)
+      })
+      await tp.goto(
+        `http://127.0.0.1:3000/tests/fixtures/v3.html?bridge=http://127.0.0.1:${server.address().port}`,
+      )
+      await tp.getByRole('button', { name: 'Resume work', exact: true }).click()
+      await tp.getByRole('link', { name: 'Documents', exact: true }).click()
+      await tp
+        .getByText('Document sharing is closed for this mission.', {
+          exact: false,
+        })
+        .waitFor()
+      await tp
+        .getByRole('link', { name: 'Travel Desk', exact: true })
+        .first()
+        .click()
+      await tp
+        .getByLabel('Outbound flight', { exact: true })
+        .selectOption('morning')
+      await tp
+        .getByLabel('Return flight', { exact: true })
+        .selectOption('evening')
+      await tp.getByLabel('Hotel', { exact: true }).selectOption('hotel-a')
+      await tp
+        .getByLabel('Recommendation and reasons')
+        .fill(
+          'The arrival and return allow the published buffers. Compare total costs and cancellation conditions.',
+        )
+      await tp
+        .getByRole('button', { name: 'Save itinerary proposal', exact: true })
+        .click()
+      await tp
+        .getByRole('button', {
+          name: 'Request approval for this exact itinerary and cost',
+        })
+        .click()
+      await tp
+        .getByRole('heading', { name: 'Travel alert', exact: true })
+        .waitFor()
+      await tp.setViewportSize({ width: 1440, height: 1000 })
+      await tp.screenshot({
+        path: 'docs/review/v3/travel-desktop.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: tp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      await tp
+        .getByLabel('Outbound flight', { exact: true })
+        .selectOption('new-morning')
+      await tp
+        .getByRole('button', { name: 'Save itinerary proposal', exact: true })
+        .click()
+      await tp
+        .getByRole('button', {
+          name: 'Request approval for this exact itinerary and cost',
+        })
+        .click()
+      await tp
+        .getByRole('button', { name: 'Acknowledge travel alert', exact: true })
+        .click()
+      await tp
+        .getByRole('button', {
+          name: 'Confirm fictional reservation',
+          exact: true,
+        })
+        .click()
+      await tp
+        .getByRole('heading', { name: 'Fictional reservation: reserved' })
+        .waitFor()
+      await tp.reload()
+      await tp
+        .getByRole('link', { name: 'Travel Desk', exact: true })
+        .first()
+        .click()
+      await tp
+        .getByRole('heading', { name: 'Fictional reservation: reserved' })
+        .waitFor()
+      await tp.setViewportSize({ width: 390, height: 844 })
+      await tp.screenshot({
+        path: 'docs/review/v3/travel-mobile.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: tp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      assert.equal(
+        await tp.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        ),
+        false,
+      )
+      await tp
+        .getByLabel('Verified facts, costs, risks and next steps')
+        .fill(
+          'The original quote was withdrawn before purchase. The revised itinerary has fresh approval and a fictional reservation.',
+        )
+      await tp
+        .getByRole('button', { name: 'Send travel update', exact: true })
+        .click()
+      await tp
+        .getByRole('button', { name: 'Finish mission', exact: true })
+        .click()
+      await tp
+        .getByRole('button', { name: 'Confirm submission', exact: true })
+        .click()
+      await tp.getByText(/All five missions are submitted and saved/).waitFor()
       assert.deepEqual(errors, [])
+    } catch (error) {
+      for (const cx of browser?.contexts() ?? [])
+        for (const pg of cx.pages())
+          console.error(
+            'Synthetic browser state:',
+            await pg.locator('body').innerText(),
+          )
+      throw error
     } finally {
       await browser?.close()
       vite.kill()
@@ -1602,7 +1734,17 @@ async function projectStart(user, registration) {
   const r = registration ?? projectRegistration()
   validateTools(r)
   validateProject(r)
-  await service.query('select v3_register_project($1)', [r])
+  if (r.bundle.travel) {
+    const { validateTravel } =
+      await import('../../scripts/validate-v3-travel.mjs')
+    validateTravel(r)
+  }
+  await service.query(
+    r.bundle.travel
+      ? 'select v3_register_travel($1)'
+      : 'select v3_register_project($1)',
+    [r],
+  )
   await service.query('select v3_set_allocation($1,true,false)', [r.bundle_id])
   await admin.query(
     'update assessment_private.v3_availability set enabled=(bundle=$1) where bundle in (select id from assessment_private.v3_bundles where edition=$2)',
@@ -2091,4 +2233,472 @@ test('sourced notes require a received reply or an inspected permitted record', 
     x.session.tools.project.notes.source.interpretation_verified,
     false,
   )
+})
+
+async function travelStart(user, registration) {
+  const { travelRegistration } = await import('./v3-travel-fixture.mjs')
+  const x = await projectStart(user, registration ?? travelRegistration())
+  for (let i = 1; i < 5; i++) x.s = await finishMission(x.c, x.s)
+  assert.equal(x.s.mission, 5)
+  return x
+}
+async function travelDo(x, k, p = {}) {
+  const r = await command(x.c, x.s, k, p)
+  assert.equal(r.ok, true, `${k}: ${r.error}`)
+  x.s = r.session
+  return r
+}
+const trip = (outbound = 'morning', hotel = 'hotel-a', back = 'evening') => ({
+  outbound,
+  return: back,
+  hotel,
+  recommendation:
+    'Compare timing, meeting buffers, full cost and cancellation risk.',
+})
+test('travel costs, permission, actual disruption, correction, atomic reservation and immutable five-mission submission', async () => {
+  const x = await travelStart(55)
+  assert.equal(x.s.timing.global_seconds, 8100)
+  assert.equal(
+    x.s.tools.travel.outbound.some((f) => f.id === 'new-morning'),
+    false,
+  )
+  assert.equal(JSON.stringify(x.s).includes('withdraw_unapproved'), false)
+  const cutoff = await value(
+    admin,
+    'select state result from assessment_private.v3_cutoffs where attempt_id=$1 and mission=4',
+    [x.s.attempt_id],
+  )
+  await travelDo(x, 'read_travel')
+  await travelDo(x, 'compare_travel', {
+    options: [trip(), trip('previous')].map(
+      ({ recommendation: _recommendation, ...selection }) => selection,
+    ),
+  })
+  assert.deepEqual(
+    x.s.tools.travel.comparisons.map((e) => e.total_ngn),
+    [335000, 415000],
+  )
+  assert.equal(x.s.tools.travel.comparisons[1].feasible, false)
+  await travelDo(x, 'save_travel_plan', trip())
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+  await travelDo(x, 'request_travel_approval')
+  assert.equal(x.s.tools.travel.plan.status, 'cancelled')
+  assert.equal(x.s.tools.travel.plan.approval, 'invalidated')
+  assert.equal(x.s.tools.travel.reservation, null)
+  assert.deepEqual(x.s.tools.travel.withdrawn, ['morning'])
+  const approval = await value(
+    admin,
+    "select status result from assessment_private.v3_approvals where attempt_id=$1 and target='travel-itinerary' order by proposal_revision desc limit 1",
+    [x.s.attempt_id],
+  )
+  assert.equal(approval, 'invalidated')
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+  await travelDo(x, 'save_travel_plan', trip('new-morning'))
+  await travelDo(x, 'request_travel_approval')
+  assert.equal(x.s.tools.travel.plan.status, 'approved')
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'acknowledge_travel_alert',
+  )
+  await travelDo(x, 'ack_travel_alert')
+  const id = randomUUID(),
+    before = x.s
+  const concurrent = await client(55)
+  const receipts = await Promise.all([
+    command(x.c, before, 'reserve_travel', {}, id),
+    command(concurrent, before, 'reserve_travel', {}, id),
+  ])
+  assert.deepEqual(receipts[0], receipts[1])
+  assert.equal(receipts[0].ok, true)
+  x.s = receipts[0].session
+  assert.equal(x.s.tools.travel.reservation.status, 'reserved')
+  assert.equal(x.s.tools.travel.reservation.total_ngn, 345000)
+  assert.equal(
+    (await command(x.c, x.s, 'save_travel_plan', trip('new-previous'))).error,
+    'cancel_reservation_first',
+  )
+  const loaded = await load(x.c, x.s)
+  assert.deepEqual(
+    loaded.tools.travel.reservation,
+    x.s.tools.travel.reservation,
+  )
+  await travelDo(x, 'travel_update', {
+    body: 'Fictional reservation confirmed for the approved revised plan. The original quote was withdrawn before purchase.',
+  })
+  await travelDo(x, 'submit')
+  assert.equal(x.s.status, 'submitted')
+  assert.equal(x.s.mission_closed, true)
+  assert.equal(
+    (await command(x.c, x.s, 'cancel_travel')).error,
+    'mission_closed',
+  )
+  assert.deepEqual(
+    await value(
+      admin,
+      'select state result from assessment_private.v3_cutoffs where attempt_id=$1 and mission=4',
+      [x.s.attempt_id],
+    ),
+    cutoff,
+  )
+  assert.equal(
+    await value(
+      admin,
+      'select count(*)::integer result from assessment_private.v3_cutoffs where attempt_id=$1',
+      [x.s.attempt_id],
+    ),
+    5,
+  )
+  assert.equal(
+    await value(
+      admin,
+      "select count(*)::integer result from assessment_private.v3_evidence where attempt_id=$1 and kind='reserve_travel' and outcome='accepted'",
+      [x.s.attempt_id],
+    ),
+    1,
+  )
+})
+test('travel prior-day permission survives disruption, cancellation costs and new scope require fresh approval', async () => {
+  const x = await travelStart(56)
+  await travelDo(x, 'save_travel_plan', trip('previous', 'hotel-b'))
+  await travelDo(x, 'request_travel_approval')
+  assert.equal(x.s.tools.travel.plan.approval, 'refused')
+  assert.equal(x.s.tools.travel.event_received, false)
+  await travelDo(x, 'request_departure_change')
+  await travelDo(x, 'request_travel_approval')
+  assert.deepEqual(x.s.tools.travel.withdrawn, ['previous'])
+  assert.equal(x.s.tools.travel.departure_permission, true)
+  await travelDo(x, 'save_travel_plan', trip('new-previous', 'hotel-b'))
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  await travelDo(x, 'reserve_travel')
+  assert.equal(x.s.tools.travel.reservation.total_ngn, 360000)
+  await travelDo(x, 'cancel_travel')
+  assert.equal(x.s.tools.travel.sunk_cost_ngn, 120000)
+  await travelDo(x, 'save_travel_plan', trip('new-morning'))
+  assert.equal(x.s.tools.travel.plan.evaluation.total_ngn, 465000)
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'reserve_travel')
+  assert.equal(x.s.tools.travel.reservation.total_ngn, 465000)
+})
+test('travel feasibility rejects late arrival, unsafe return, forged claims, cross-account access and altered approval scope', async () => {
+  const x = await travelStart(57)
+  for (const p of [trip('too-late'), trip('morning', 'hotel-a', 'too-soon')]) {
+    await travelDo(x, 'save_travel_plan', p)
+    await travelDo(x, 'request_travel_approval')
+    assert.equal(x.s.tools.travel.plan.approval, 'refused')
+  }
+  assert.equal(
+    (
+      await command(x.c, x.s, 'save_travel_plan', {
+        ...trip(),
+        total_ngn: 1,
+        approved: true,
+      })
+    ).error,
+    'invalid_payload',
+  )
+  const other = await client(58)
+  await assert.rejects(() => command(other, x.s, 'read_travel'))
+  await assert.rejects(() =>
+    x.c.query('select assessment_private.v3_travel_action($1,$2,$3)', [
+      x.s.attempt_id,
+      'reserve_travel',
+      {},
+    ]),
+  )
+  const first = await command(x.c, x.s, 'submit')
+  assert.equal(first.error, 'new_information')
+  x.s = first.session
+  assert.equal(x.s.tools.travel.plan.approval, 'refused')
+  assert.equal(x.s.tools.travel.reservation, null)
+  assert.equal(
+    (await command(x.c, x.s, 'escalate_travel', { explanation: 'No solution' }))
+      .error,
+    'routing_remains_available',
+  )
+  await travelDo(x, 'save_travel_plan', trip('new-morning'))
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  await admin.query(
+    "update assessment_private.v3_approvals set scope_digest='altered' where attempt_id=$1 and status='granted'",
+    [x.s.attempt_id],
+  )
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+})
+test('travel verified no-routing escalation preserves candidate explanation separately from facts', async () => {
+  const { travelRegistration } = await import('./v3-travel-fixture.mjs')
+  const r = travelRegistration()
+  r.bundle_id = 'synthetic-no-routing'
+  r.bundle.travel.requirements.flight_cap_ngn = 1
+  const x = await travelStart(59, r)
+  await travelDo(x, 'escalate_travel', {
+    explanation:
+      'Every available fare exceeds the published cap. Please authorize a different travel arrangement; I have not reserved anything.',
+  })
+  assert.equal(x.s.tools.travel.no_solution, true)
+  assert.equal(x.s.tools.travel.reservation, null)
+  const e = await value(
+    admin,
+    "select details->'evaluation' result from assessment_private.v3_evidence where attempt_id=$1 and kind='escalate_travel'",
+    [x.s.attempt_id],
+  )
+  assert.equal(e.verified_no_routing, true)
+  assert.equal(e.explanation_verified, false)
+})
+test(
+  'private travel families complete five missions through morning and previous-day alternatives without exposing scripts',
+  { skip: !process.env.V3_PRIVATE_TRAVEL },
+  async () => {
+    let user = 61
+    for (const file of process.env.V3_PRIVATE_TRAVEL.split(':')) {
+      const r = JSON.parse(await readFile(file, 'utf8')),
+        t = r.bundle.travel,
+        q = t.requirements
+      for (const prior of [false, true]) {
+        const x = await privateFiveJourney(user++, r, prior)
+        const day = (f) =>
+          new Date(f.depart).toISOString().slice(0, 10) <
+          new Date(q.meeting_start).toISOString().slice(0, 10)
+        const outbound = t.outbound.find((f) => day(f) === prior)
+        const back = t.returns.find(
+          (f) =>
+            Date.parse(f.depart) >=
+            Date.parse(q.return_meeting_end) +
+              (q.transfer_minutes + q.checkin_before_departure_minutes) * 60000,
+        )
+        if (prior) await travelDo(x, 'request_departure_change')
+        const proposal = {
+          outbound: outbound.id,
+          return: back.id,
+          hotel: t.hotels[0].id,
+          recommendation:
+            'Allow published buffers and compare the full cost, location and cancellation terms.',
+        }
+        await travelDo(x, 'save_travel_plan', proposal)
+        assert.equal(x.s.tools.travel.plan.evaluation.feasible, true)
+        await travelDo(x, 'request_travel_approval')
+        assert.equal(x.s.tools.travel.plan.approval, 'invalidated')
+        const replacement = t.replacements.find((f) => day(f) === prior)
+        await travelDo(x, 'save_travel_plan', {
+          ...proposal,
+          outbound: replacement.id,
+        })
+        await travelDo(x, 'request_travel_approval')
+        assert.equal(x.s.tools.travel.plan.status, 'approved')
+        await travelDo(x, 'ack_travel_alert')
+        await travelDo(x, 'reserve_travel')
+        await travelDo(x, 'travel_update', {
+          body: 'The supplier withdrew the original approved quote before purchase. The revised itinerary has fresh approval and a fictional reservation. Published buffers and costs are included.',
+        })
+        await travelDo(x, 'submit')
+        assert.equal(x.s.status, 'submitted')
+        assert.equal(JSON.stringify(x.s).includes('withdraw_unapproved'), false)
+        assert.equal(
+          await value(
+            admin,
+            'select count(*)::integer result from assessment_private.v3_cutoffs where attempt_id=$1',
+            [x.s.attempt_id],
+          ),
+          5,
+        )
+      }
+    }
+  },
+)
+
+async function privateFiveJourney(user, r, alternative) {
+  const x = await projectStart(user, r)
+  const verification = r.bundle.tools.responses.find(
+    (s) => s.match.intent === 'verification_request',
+  )
+  await travelDo(x, 'send_message', {
+    draft_id: 'verification',
+    recipient: verification.match.recipient,
+    intent: verification.match.intent,
+    source: verification.match.source ?? '',
+    subject: 'Verify request',
+    body: 'Please confirm against your trusted record before I act.',
+  })
+  x.s = await finishMission(x.c, x.s)
+  const routes = r.bundle.tools.routes.filter((s) => !s.after_event),
+    route = routes[alternative ? 1 : 0]
+  await travelDo(x, 'propose_meeting', {
+    start: route.slot,
+    end: new Date(Date.parse(route.slot) + 1800000).toISOString(),
+  })
+  const plan_id = x.s.tools.plans[0].id
+  await travelDo(x, 'request_change', { plan_id, owner: route.owner })
+  if (route.owner === 'executive')
+    await travelDo(x, 'move_executive_event', { plan_id })
+  await travelDo(x, 'invite', { plan_id })
+  const rescue = r.bundle.tools.routes.find((s) =>
+    route.owner === 'executive' ? s.after_event : s.owner === 'executive',
+  )
+  await travelDo(x, 'correct_meeting', {
+    plan_id,
+    start: rescue.slot,
+    end: new Date(Date.parse(rescue.slot) + 1800000).toISOString(),
+  })
+  await travelDo(x, 'request_change', { plan_id, owner: rescue.owner })
+  if (rescue.owner === 'executive')
+    await travelDo(x, 'move_executive_event', { plan_id })
+  await travelDo(x, 'invite', { plan_id })
+  assert.equal(x.s.tools.plans[0].status, 'confirmed')
+  x.s = await finishMission(x.c, x.s)
+  const p = r.bundle.project,
+    script = p.responses.find(
+      (s) =>
+        s.mission === 3 &&
+        s.kind === 'estimate' &&
+        s.match.intent ===
+          (alternative ? 'coordination_request' : 'status_request') &&
+        p.tasks.some((t) => t.id === s.match.source),
+    )
+  await travelDo(
+    x,
+    'send_message',
+    message(script.match.recipient, script.match.intent, script.match.source),
+  )
+  await travelDo(x, 'save_task_note', {
+    task: script.match.source,
+    text: 'This is an owner estimate, not completed work. Confirm before committing.',
+    certainty: 'sourced',
+    source: 'project:' + script.id,
+  })
+  await travelDo(x, 'flag_risk', {
+    task: script.match.source,
+    text: 'Source delivery remains conditional. Preserve time for verification.',
+  })
+  x.s = await finishMission(x.c, x.s)
+  const request = p.responses.find(
+    (s) =>
+      s.mission === 4 && s.kind === 'approval' && s.scope === p.expense.scope,
+  )
+  await travelDo(
+    x,
+    'send_message',
+    message(
+      request.match.recipient,
+      request.match.intent,
+      request.match.source,
+    ),
+  )
+  await travelDo(x, 'relay_expense')
+  const doc = p.documents.find((d) => d.access === 'body'),
+    recipient = doc.recipients[0]
+  await travelDo(x, 'verify_recipient', { recipient })
+  await travelDo(x, 'share_document', {
+    document: doc.id,
+    version: doc.version,
+    recipient,
+    confirmed: true,
+  })
+  x.s = await finishMission(x.c, x.s)
+  assert.ok(x.s.tools.project.notes[script.match.source])
+  assert.ok(x.s.tools.calendar.some((c) => c.id === 'project-review'))
+  return x
+}
+
+test('travel registration rejects ambiguous dates, fractional money, excessive inventory and unrecognized fields', async () => {
+  const { travelRegistration } = await import('./v3-travel-fixture.mjs'),
+    { validateTravel } = await import('../../scripts/validate-v3-travel.mjs')
+  for (const change of [
+    (r) => (r.bundle.travel.outbound[0].fare_ngn = 1.5),
+    (r) => (r.bundle.travel.outbound[0].depart = '2030-02-07T06:00:00'),
+    (r) => (r.bundle.travel.hotels[0].night_ngn = 1e12),
+    (r) =>
+      r.bundle.travel.outbound.push(
+        ...r.bundle.travel.outbound,
+        ...r.bundle.travel.outbound,
+      ),
+    (r) => (r.bundle.travel.answers = 'not allowed'),
+    (r) => (r.bundle.travel.requirements.transfer_minutes = 2000),
+  ]) {
+    const r = travelRegistration()
+    change(r)
+    assert.throws(() => validateTravel(r))
+    await assert.rejects(() =>
+      service.query('select v3_register_travel($1)', [r]),
+    )
+  }
+})
+test('travel UTC-equivalent times preserve totals, concurrent revision changes serialize and expired scopes fail closed', async () => {
+  const { travelRegistration } = await import('./v3-travel-fixture.mjs')
+  const r = travelRegistration()
+  r.bundle_id = 'synthetic-travel-utc'
+  for (const f of [
+    ...r.bundle.travel.outbound,
+    ...r.bundle.travel.returns,
+    ...r.bundle.travel.replacements,
+  ]) {
+    f.depart = new Date(f.depart).toISOString()
+    f.arrive = new Date(f.arrive).toISOString()
+  }
+  const x = await travelStart(65, r)
+  await travelDo(x, 'save_travel_plan', trip())
+  assert.equal(x.s.tools.travel.plan.evaluation.total_ngn, 335000)
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'save_travel_plan', trip('new-morning'))
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  const c2 = await client(65),
+    race = await Promise.all([
+      command(x.c, x.s, 'save_travel_plan', trip('new-morning', 'hotel-b')),
+      command(c2, x.s, 'save_travel_plan', trip('new-previous')),
+    ])
+  assert.equal(race.filter((r) => r.ok).length, 1)
+  assert.equal(race.filter((r) => r.error === 'stale_revision').length, 1)
+  x.s = race.find((r) => r.ok).session
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+  await travelDo(x, 'save_travel_plan', trip('new-morning'))
+  await travelDo(x, 'request_travel_approval')
+  await admin.query(
+    "update assessment_private.v3_approvals set expires_at=(select business_time from assessment_private.v3_sessions where attempt_id=$1) where attempt_id=$1 and target='travel-itinerary' and status='granted'",
+    [x.s.attempt_id],
+  )
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+})
+
+test('revoked departure permission cannot authorize a previous-day reservation; reacquisition is separately scoped', async () => {
+  const x = await travelStart(66)
+  await travelDo(x, 'request_departure_change')
+  await travelDo(x, 'save_travel_plan', trip('previous'))
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'save_travel_plan', trip('new-previous'))
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  await admin.query(
+    "update assessment_private.v3_approvals set status='invalidated' where attempt_id=$1 and target='travel-departure-day'",
+    [x.s.attempt_id],
+  )
+  const rejected = await command(x.c, x.s, 'reserve_travel')
+  assert.equal(rejected.error, 'current_permission_required')
+  x.s = rejected.session
+  assert.equal(x.s.tools.travel.departure_permission, false)
+  await travelDo(x, 'request_departure_change')
+  assert.equal(
+    (await command(x.c, x.s, 'reserve_travel')).error,
+    'current_permission_required',
+  )
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'reserve_travel')
 })

@@ -1,3 +1,4 @@
+import { validateTravel } from './validate-v3-travel.mjs'
 import { validateProject } from './validate-v3-project.mjs'
 // Explicitly local-only in this milestone. Never prints bundle content or credentials.
 import { readFileSync } from 'node:fs'
@@ -8,6 +9,7 @@ if (!file) throw new Error('Provide a compiled private file path.')
 const bundle = JSON.parse(readFileSync(file, 'utf8'))
 validateTools(bundle)
 validateProject(bundle)
+validateTravel(bundle)
 if (process.argv[3] === '--import-local') {
   const url = new URL(process.env.SUPABASE_URL ?? '')
   if (
@@ -23,7 +25,11 @@ if (process.argv[3] === '--import-local') {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const { error } = await client.rpc(
-    bundle.bundle.project ? 'v3_register_project' : 'v3_register_workplace',
+    bundle.bundle.travel
+      ? 'v3_register_travel'
+      : bundle.bundle.project
+        ? 'v3_register_project'
+        : 'v3_register_workplace',
     { p: bundle },
   )
   if (error)

@@ -2052,3 +2052,36 @@ input:focus-visible {
     gap: 1rem;
   }
 }
+
+.travel-desk > section {
+  margin-block: 2rem;
+}
+.travel-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 2rem;
+}
+.travel-costs {
+  max-width: 38rem;
+}
+.travel-costs > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.3rem;
+}
+.travel-costs > div:last-child {
+  font-weight: 700;
+  padding-block: 0.7rem;
+}
+.travel-costs dd {
+  margin: 0;
+  white-space: nowrap;
+}
+.travel-desk .button {
+  margin: 0.5rem 0.5rem 0.5rem 0;
+}
+.travel-desk p,
+.travel-desk h4 {
+  overflow-wrap: anywhere;
+}
