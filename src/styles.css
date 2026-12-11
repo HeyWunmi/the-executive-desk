@@ -1899,3 +1899,126 @@ input:focus-visible {
   border: 1px solid #82728f;
   margin-block: 0.5rem;
 }
+
+/* V3 workplace: existing NovaSync typography and controls, restrained tool layout. */
+.v3-workplace {
+  max-width: 1120px;
+}
+.v3-workplace details {
+  padding: 1rem 0;
+  border-bottom: 1px solid #e5e1e4;
+}
+.v3-workplace summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+.v3-controls,
+.v3-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.v3-tabs a {
+  padding: 0.5rem 0;
+  color: #35213b;
+  text-decoration: none;
+}
+.v3-tabs a.active {
+  color: #5b0a2b;
+  border-bottom: 2px solid currentColor;
+}
+.v3-inbox {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.7fr) minmax(0, 2fr);
+  gap: 2rem;
+}
+.v3-message {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 1rem 0.5rem;
+  border: 0;
+  border-bottom: 1px solid #e5e1e4;
+  background: white;
+  cursor: pointer;
+  color: #35213b;
+}
+.v3-message[aria-pressed='true'] {
+  background: #faf7f9;
+  box-shadow: inset 3px 0 #5b0a2b;
+}
+.v3-message span {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+.v3-workplace label {
+  display: grid;
+  gap: 0.4rem;
+  margin: 1rem 0;
+  font-weight: 550;
+}
+.v3-workplace input,
+.v3-workplace select,
+.v3-workplace textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.75rem;
+  border: 1px solid #867b88;
+  border-radius: 5px;
+  background: white;
+  color: #26162e;
+  font: inherit;
+}
+.v3-workplace form,
+.v3-workplace article {
+  margin: 1.5rem 0;
+}
+.v3-workplace button:focus-visible,
+.v3-workplace summary:focus-visible {
+  outline: 3px solid #5b0a2b;
+  outline-offset: 3px;
+}
+.v3-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+.v3-table {
+  overflow-x: auto;
+}
+.v3-table table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+}
+.v3-table th,
+.v3-table td {
+  padding: 0.8rem;
+  border-bottom: 1px solid #e5e1e4;
+}
+.v3-table caption {
+  text-align: left;
+  margin-bottom: 0.8rem;
+}
+.v3-footer {
+  border-top: 1px solid #e5e1e4;
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+}
+@media (max-width: 700px) {
+  .v3-inbox {
+    grid-template-columns: 1fr;
+  }
+  .v3-inbox aside {
+    max-height: 270px;
+    overflow-y: auto;
+  }
+  .v3-table th,
+  .v3-table td {
+    padding: 0.5rem;
+    font-size: 0.82rem;
+  }
+}

@@ -1,0 +1,140 @@
+import { supabase } from '../../../lib/supabase'
+export type Draft = {
+  draft_id: string
+  recipient: string
+  subject: string
+  body: string
+  intent: string
+  source: string
+}
+export type InboxMessage = {
+  id: string
+  sender: string
+  subject: string
+  body: string
+  read: boolean
+  priority: string
+  sources: string[]
+  event?: boolean
+}
+export type Plan = {
+  id: string
+  start: string
+  end: string
+  revision: number
+  status: string
+  approval: string
+  invitation: string
+}
+export interface V3Session {
+  runtime: string
+  attempt_id: string
+  revision: number
+  mission: number
+  mission_closed: boolean
+  token: string | null
+  lease_until: string | null
+  active_seconds: number
+  mission_active_seconds: number
+  timing: { global_seconds: number; missions: number[] }
+  status: string
+  business_time: string
+  tools: null | {
+    supported: boolean
+    title: string
+    instructions: Record<string, string>
+    directory: { id: string; name: string; role: string }[]
+    messages: InboxMessage[]
+    drafts: Record<string, Draft>
+    sent: (Partial<Draft> & {
+      id: string
+      status: string
+      start?: string
+      end?: string
+    })[]
+    followups: { id: string; title: string; owner: string }[]
+    calendar: {
+      id: string | null
+      owner: string
+      attendees?: string[]
+      title: string
+      start: string
+      end: string
+      protected: boolean
+      flexible: boolean
+    }[]
+    plans: Plan[]
+    references: { id: string; title: string; body: string }[]
+    window: null | {
+      start: string
+      end: string
+      minutes: number
+      attendees: string[]
+    }
+    event_received: boolean
+  }
+}
+export interface CommandRequest {
+  p_attempt: string
+  p_command_id: string
+  p_revision: number
+  p_kind: string
+  p_payload: Record<string, unknown>
+  p_token: string | null
+}
+export type Reply = { ok: boolean; error: string | null; session?: V3Session }
+export interface V3Transport {
+  runtime(): Promise<{ runtime: string; attempt_id: string } | null>
+  start(): Promise<V3Session>
+  load(id: string, token: string | null): Promise<V3Session>
+  command(request: CommandRequest): Promise<Reply>
+}
+async function rpc<T>(name: string, args: Record<string, unknown> = {}) {
+  if (!supabase) throw new Error('Authentication is not configured.')
+  const { data, error } = await supabase.rpc(name, args)
+  if (error)
+    throw new Error(
+      'The workplace service is unavailable. Your saved work has not been discarded.',
+    )
+  return data as T
+}
+export const transport: V3Transport = {
+  runtime: () => rpc('assessment_runtime'),
+  start: () => rpc('v3_start', { p_edition: 'executive-desk-v3-pilot' }),
+  load: (id, token) => rpc('v3_load', { p_attempt: id, p_token: token }),
+  command: (r) => rpc('v3_command', { ...r }),
+}
+export const messages: Record<string, string> = {
+  stale_revision:
+    'The workplace changed. Your input is kept; review the latest state and try again.',
+  lease_required: 'Your session is paused. Resume before saving.',
+  lease_owned:
+    'Another tab is active. Close it or wait for its session to pause.',
+  new_information:
+    'New information arrived. Read it before confirming submission.',
+  calendar_conflict:
+    'That time still clashes with a commitment. Check availability and ask the owner before changing it.',
+  current_permission_required:
+    'Ask for current permission before moving this event.',
+  outside_meeting_window:
+    'Choose a full half-hour within the requested meeting window.',
+  request_already_answered:
+    'This request already has a reply. Review it or correct your proposal.',
+  later_missions_unavailable:
+    'Your work is saved. Later V3 missions are not available yet.',
+  operation_not_authorized: 'You do not have permission to make that change.',
+  investigate_alternatives:
+    'Please investigate the available alternatives before concluding that no time works.',
+  mission_closed:
+    'This mission is submitted. Its saved evidence cannot be changed.',
+}
+export function workplaceTime(value: string) {
+  return (
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Africa/Lagos',
+      weekday: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(new Date(value)) + ' WAT'
+  )
+}

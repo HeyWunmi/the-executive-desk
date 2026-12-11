@@ -37,7 +37,7 @@ try {
   let ready = false
   for (let i = 0; i < 30; i++) {
     try {
-      docker('exec', name, 'pg_isready', '-U', 'postgres')
+      docker('exec', name, 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres')
       ready = true
       break
     } catch {

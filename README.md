@@ -145,3 +145,5 @@ The five-mission assessment now uses deterministic server-side rules with two fr
 See [V3 backend foundation](docs/assessment/V3_BACKEND_FOUNDATION.md) for the versioned RPCs, private evidence boundary, compatibility rules and Milestone 3 prerequisites. The additive migrations contain no private scenarios and enable no allocations. Existing authentication/profile and v1/v2 UI remain unchanged.
 
 Run `npm run test:postgres:docker` for isolated PostgreSQL 16 security/concurrency tests (Docker required). `npm run test:postgres` accepts only an explicitly authorized empty loopback disposable database; never point it at staging or production. No additional frontend credentials are needed.
+
+V3 Milestone 3 development is documented in [V3 workplace integration](docs/assessment/V3_WORKPLACE_MILESTONE_3.md). It is stacked on the unmerged foundation and uses disabled, private versioned content; no live import or deployment is part of this change.
