@@ -1,3 +1,4 @@
+import { ProjectBoard, Documents } from '../features/assessment/v3/Project'
 import { RuntimeBoundary } from '../features/assessment/v3/RuntimeBoundary'
 import { SessionProvider } from '../features/assessment/v3/Session'
 import {
@@ -88,6 +89,8 @@ export function App() {
               <Route path="references" element={<References />} />
               <Route path="followups" element={<Followups />} />
               <Route path="sent" element={<Sent />} />
+              <Route path="project" element={<ProjectBoard />} />
+              <Route path="documents" element={<Documents />} />
             </Route>
             <Route path="onboarding" element={<Onboarding />} />
             <Route path="orientation" element={<Orientation />} />

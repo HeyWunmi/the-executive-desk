@@ -1,3 +1,7 @@
+import {
+  ProjectBoard,
+  Documents,
+} from '../../src/features/assessment/v3/Project'
 // Development-only test entry. Excluded from the production application graph.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -42,6 +46,8 @@ createRoot(document.getElementById('root')!).render(
             <Route path="references" element={<References />} />
             <Route path="followups" element={<Followups />} />
             <Route path="sent" element={<Sent />} />
+            <Route path="project" element={<ProjectBoard />} />
+            <Route path="documents" element={<Documents />} />
           </Route>
         </Routes>
       </SessionProvider>

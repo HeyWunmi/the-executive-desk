@@ -6,6 +6,7 @@ export type Draft = {
   body: string
   intent: string
   source: string
+  channel?: string
 }
 export type InboxMessage = {
   id: string
@@ -40,6 +41,8 @@ export interface V3Session {
   status: string
   business_time: string
   tools: null | {
+    max_mission?: number
+    project?: ProjectState
     supported: boolean
     title: string
     instructions: Record<string, string>
@@ -138,3 +141,77 @@ export function workplaceTime(value: string) {
     }).format(new Date(value)) + ' WAT'
   )
 }
+
+export interface ProjectState {
+  reference_sources: { id: string; title: string; body: string }[]
+  tasks: {
+    id: string
+    title: string
+    owner: string
+    due: string
+    status: string
+    depends: string[]
+    history: string[]
+  }[]
+  facts: {
+    id: string
+    sender: string
+    body: string
+    certainty: string
+    mission: number
+  }[]
+  notes: Record<
+    string,
+    {
+      text: string
+      claim: string
+      source: { body: string; certainty: string } | null
+      interpretation_verified: false
+    }
+  >
+  risks: Record<string, { text: string }>
+  approvals: Record<
+    string,
+    {
+      status: string
+      authority: string
+      source: string
+      origin: string
+      scope: string
+    }
+  >
+  verified: string[]
+  requested_deadline: string | null
+  documents: {
+    id: string
+    title: string
+    version: string
+    classification: string
+    recipients: string[]
+    body: string | null
+  }[]
+  identities: { id: string; address: string; role: string }[]
+  review: {
+    task: string
+    scope: string
+    start: string
+    end: string
+    new_start: string
+    new_end: string
+  }
+  expense: { scope: string; source: string; executor: string }
+}
+Object.assign(messages, {
+  received_source_required:
+    'Choose information you have actually received. An unanswered request is not a source.',
+  sharing_not_authorized:
+    'This file cannot be shared with that recipient. No attachment was sent.',
+  recipient_verification_required:
+    'Check the recipient against the trusted directory before sending.',
+  document_version_changed:
+    'The document version changed. Review the current approved version.',
+  confirmation_required:
+    'Review the document and recipient, then confirm the send.',
+  task_unavailable: 'This task is not available.',
+  tool_unavailable: 'This tool is not available in this mission.',
+})

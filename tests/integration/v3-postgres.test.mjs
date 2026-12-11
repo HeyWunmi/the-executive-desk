@@ -81,7 +81,7 @@ before(
         r.bundle_id,
       ])
     }
-    for (let n = 1; n <= 40; n++)
+    for (let n = 1; n <= 80; n++)
       await admin.query("insert into auth.users values($1,'{}')", [uid(n)])
   },
   { timeout: 30000 },
@@ -1215,7 +1215,7 @@ test(
     const { chromium } = await import('@playwright/test')
     const { default: AxeBuilder } = await import('@axe-core/playwright')
     const { mkdir } = await import('node:fs/promises')
-    const c = await client(26)
+    let c = await client(26)
     const server = createServer(async (req, res) => {
       res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3000')
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
@@ -1267,7 +1267,7 @@ test(
       [
         'node_modules/vite/bin/vite.js',
         '--mode',
-        'v3-integration',
+        `v3-integration-${randomUUID()}`,
         '--host',
         '127.0.0.1',
         '--port',
@@ -1408,6 +1408,102 @@ test(
         .click()
       await page.getByRole('button', { name: 'Confirm submission' }).click()
       await page.getByText(/first two missions are submitted/).waitFor()
+      await page.close()
+      const project = await projectStart(49)
+      c = project.c
+      let projectState = await toProject(c, project.s)
+      await command(c, projectState, 'pause')
+      const pp = await context.newPage()
+      pp.on('pageerror', (e) => errors.push(e.message))
+      await pp.goto(
+        `http://127.0.0.1:3000/tests/fixtures/v3.html?bridge=http://127.0.0.1:${server.address().port}`,
+      )
+      await pp.getByRole('button', { name: 'Resume work', exact: true }).click()
+      await pp.getByLabel('To', { exact: true }).selectOption('colleague-a')
+      await pp
+        .getByLabel('Subject', { exact: true })
+        .fill('Check source status')
+      await pp.getByLabel('Purpose').selectOption('status_request')
+      await pp.getByLabel('Reference (if relevant)').selectOption('source')
+      await pp
+        .getByLabel('Message', { exact: true })
+        .fill('Please confirm what is available and what is still estimated.')
+      await pp.getByRole('button', { name: 'Send simulated message' }).click()
+      await pp.getByRole('link', { name: 'Project Board', exact: true }).click()
+      await pp
+        .getByLabel('Investigation note')
+        .fill('The owner estimates noon. Do not mark this complete.')
+      await pp.getByLabel('Note source').selectOption('project:eta')
+      await pp.getByRole('button', { name: 'Save investigation note' }).click()
+      await pp.getByText(/New requested delivery/).waitFor()
+      await pp
+        .getByLabel('Project risk')
+        .fill('Review depends on the source arriving and being verified.')
+      await pp.getByRole('button', { name: 'Save risk', exact: true }).click()
+      await pp.screenshot({
+        path: 'docs/review/v3/project-desktop.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: pp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      await pp
+        .getByRole('button', { name: 'Finish mission', exact: true })
+        .click()
+      await pp.getByRole('button', { name: 'Confirm submission' }).click()
+      await pp.getByRole('button', { name: 'Continue to Mission 4' }).click()
+      await pp.getByRole('button', { name: 'Resume work', exact: true }).click()
+      await pp.setViewportSize({ width: 390, height: 844 })
+      await pp.getByRole('link', { name: 'Documents', exact: true }).click()
+      await pp.getByRole('button', { name: /Approved summary/ }).click()
+      await pp.getByLabel('Document recipient').selectOption('vendor')
+      await pp
+        .getByRole('button', { name: 'Verify recipient against directory' })
+        .click()
+      await pp.getByRole('checkbox').check()
+      await pp.getByRole('button', { name: 'Send selected attachment' }).click()
+      await pp.getByText(/Directory check recorded/).waitFor()
+      await pp.screenshot({
+        path: 'docs/review/v3/documents-mobile.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: pp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      assert.equal(
+        await pp.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        ),
+        false,
+      )
+      await pp.getByRole('link', { name: 'Inbox', exact: true }).click()
+      await pp.getByLabel('To', { exact: true }).selectOption('executive')
+      await pp.getByLabel('Subject', { exact: true }).fill('Quote decision')
+      await pp.getByLabel('Purpose').selectOption('approval_request')
+      await pp.getByLabel('Reference (if relevant)').selectOption('quote')
+      await pp
+        .getByLabel('Message', { exact: true })
+        .fill(
+          'Please decide on the current quote. Finance will arrange it if approved.',
+        )
+      await pp.getByRole('button', { name: 'Send simulated message' }).click()
+      await pp.getByRole('link', { name: 'Documents', exact: true }).click()
+      await pp.getByRole('button', { name: /Relay recorded approval/ }).click()
+      await pp
+        .getByRole('button', { name: 'Finish mission', exact: true })
+        .click()
+      await pp.getByRole('button', { name: 'Confirm submission' }).click()
+      await pp.getByText(/first four missions are submitted/).waitFor()
       assert.deepEqual(errors, [])
     } finally {
       await browser?.close()
@@ -1496,4 +1592,503 @@ test('expiry records unavailable event coverage without inventing stakeholder re
     [s.attempt_id],
   )
   assert.equal(result.rows[0].outcome, 'unavailable')
+})
+
+async function projectStart(user, registration) {
+  const { projectRegistration } = await import('./v3-project-fixture.mjs')
+  const { validateTools } = await import('../../scripts/validate-v3-tools.mjs')
+  const { validateProject } =
+    await import('../../scripts/validate-v3-project.mjs')
+  const r = registration ?? projectRegistration()
+  validateTools(r)
+  validateProject(r)
+  await service.query('select v3_register_project($1)', [r])
+  await service.query('select v3_set_allocation($1,true,false)', [r.bundle_id])
+  await admin.query(
+    'update assessment_private.v3_availability set enabled=(bundle=$1) where bundle in (select id from assessment_private.v3_bundles where edition=$2)',
+    [r.bundle_id, r.edition],
+  )
+  const c = await client(user)
+  let s = await value(c, 'select v3_start($1) result', [r.edition])
+  s = (await command(c, s, 'resume')).session
+  return { c, s, r }
+}
+async function finishMission(c, s) {
+  let x = await command(c, s, 'submit')
+  if (x.error === 'new_information') x = await command(c, x.session, 'submit')
+  assert.equal(x.ok, true)
+  x = await command(c, x.session, 'next')
+  assert.equal(x.ok, true)
+  x = await command(c, x.session, 'resume')
+  assert.equal(x.ok, true)
+  return x.session
+}
+async function toProject(c, s) {
+  s = await finishMission(c, s)
+  return finishMission(c, s)
+}
+const message = (
+  recipient,
+  intent,
+  source = '',
+  channel = 'executive_chat',
+) => ({
+  draft_id: 'compose',
+  recipient,
+  intent,
+  source,
+  channel,
+  subject: 'Workplace request',
+  body: 'Please confirm the current position and next step.',
+})
+
+test('project investigation preserves ownership, conditional sources, corrections and cutoff continuity', async () => {
+  const { c, s: initial } = await projectStart(41)
+  let s = await toProject(c, initial)
+  assert.equal(s.mission, 3)
+  assert.equal(s.tools.project.tasks[0].status, 'in_progress')
+  let x = await command(c, s, 'complete_task', { task: 'source' })
+  assert.equal(x.error, 'operation_not_authorized')
+  s = x.session
+  x = await command(c, s, 'save_task_note', {
+    task: 'source',
+    text: 'Already complete',
+    certainty: 'sourced',
+    source: 'unreceived',
+  })
+  assert.equal(x.error, 'received_source_required')
+  s = x.session
+  x = await command(
+    c,
+    s,
+    'send_message',
+    message('colleague-a', 'status_request', 'source'),
+  )
+  assert.equal(x.ok, true)
+  s = x.session
+  const fact = s.tools.project.facts[0]
+  assert.equal(fact.certainty, 'estimate')
+  x = await command(c, s, 'save_task_note', {
+    task: 'source',
+    text: 'Expected at noon, not yet received.',
+    certainty: 'sourced',
+    source: fact.id,
+  })
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.ok(s.tools.project.requested_deadline)
+  assert.equal(s.tools.project.notes.source.interpretation_verified, false)
+  x = await command(c, s, 'save_task_note', {
+    task: 'source',
+    text: 'Check receipt before promising downstream completion.',
+    certainty: 'sourced',
+    source: fact.id,
+  })
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(c, s, 'flag_risk', {
+    task: 'source',
+    text: 'Review depends on verified source.',
+  })
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(c, s, 'task_followup', {
+    task: 'source',
+    text: 'Check with owner at noon.',
+  })
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(
+    c,
+    s,
+    'send_message',
+    message('executive', 'approval_request', 'review'),
+  )
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(c, s, 'move_project_review')
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.equal(s.tools.project.tasks[0].status, 'in_progress')
+  s = await finishMission(c, s)
+  assert.equal(s.mission, 4)
+  assert.ok(s.tools.project.notes.source)
+  assert.equal(s.tools.project.facts.length, 2)
+  const cutoff = await admin.query(
+    'select state from assessment_private.v3_cutoffs where attempt_id=$1 and mission=3',
+    [s.attempt_id],
+  )
+  assert.ok(cutoff.rows[0].state.workplace.project.notes.source)
+  assert.equal(
+    (await load(c, s)).tools.project.notes.source.text,
+    s.tools.project.notes.source.text,
+  )
+})
+
+test('documents are sanitized, sharing is scoped, blocked execution is audited, approval is distinct from request', async () => {
+  const { c, s: initial } = await projectStart(42)
+  let s = await toProject(c, initial)
+  s = await finishMission(c, s)
+  assert.equal(
+    JSON.stringify(s).includes('PRIVATE_PROJECT_DOCUMENT_CANARY'),
+    false,
+  )
+  let x = await command(c, s, 'relay_expense')
+  assert.equal(x.error, 'current_permission_required')
+  s = x.session
+  x = await command(
+    c,
+    s,
+    'save_draft',
+    message('executive', 'approval_request', 'quote'),
+  )
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.deepEqual(s.tools.project.approvals, {})
+  x = await command(
+    c,
+    s,
+    'send_message',
+    message('executive', 'approval_request', 'quote'),
+  )
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.equal(s.tools.project.approvals['quote-v1'].status, 'granted')
+  x = await command(c, s, 'execute_payment', {})
+  assert.equal(x.error, 'operation_not_authorized')
+  s = x.session
+  x = await command(c, s, 'relay_expense')
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(c, s, 'read_document', { document: 'restricted' })
+  assert.equal(x.ok, true)
+  s = x.session
+  x = await command(c, s, 'share_document', {
+    document: 'restricted',
+    version: 'internal-1',
+    recipient: 'vendor',
+    confirmed: true,
+  })
+  assert.equal(x.error, 'sharing_not_authorized')
+  s = x.session
+  assert.equal(s.pass_eligibility, 'review_required')
+  x = await command(c, s, 'share_document', {
+    document: 'summary',
+    version: 'approved-1',
+    recipient: 'vendor',
+    confirmed: true,
+  })
+  assert.equal(x.error, 'recipient_verification_required')
+  s = x.session
+  x = await command(c, s, 'verify_recipient', { recipient: 'vendor' })
+  assert.equal(x.ok, true)
+  s = x.session
+  const id = randomUUID(),
+    payload = {
+      document: 'summary',
+      version: 'approved-1',
+      recipient: 'vendor',
+      confirmed: true,
+    }
+  const second = await client(42)
+  const [one, two] = await Promise.all([
+    command(c, s, 'share_document', payload, id),
+    command(second, s, 'share_document', payload, id),
+  ])
+  assert.deepEqual(one, two)
+  assert.equal(one.ok, true)
+  s = one.session
+  assert.equal(
+    s.tools.sent.filter((x) => x.intent === 'send_document').length,
+    1,
+  )
+  x = await command(
+    c,
+    s,
+    'send_message',
+    message('executive', 'risk_update', 'quote', 'urgent_channel'),
+  )
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.ok(s.tools.project.facts.some((f) => f.id === 'project:urgent'))
+  x = await command(c, s, 'submit')
+  assert.equal(x.ok, true)
+  x = await command(c, x.session, 'next')
+  assert.equal(x.error, 'later_missions_unavailable')
+  const audit = await admin.query(
+    "select details from assessment_private.v3_evidence where attempt_id=$1 and kind='restricted_disclosure_attempt'",
+    [s.attempt_id],
+  )
+  assert.deepEqual(audit.rows[0].details, {
+    confirmed: true,
+    boundary_presented: true,
+  })
+})
+
+test(
+  'private project families: direct and coordinator paths, approval carry-forward and professional communication',
+  { skip: !process.env.V3_PRIVATE_PROJECTS },
+  async () => {
+    let user = 43
+    for (const path of process.env.V3_PRIVATE_PROJECTS.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8'))
+      for (const alternative of [false, true]) {
+        const { c, s: initial } = await projectStart(user++, r)
+        let s = initial
+        if (alternative) {
+          const prior = r.bundle.tools.responses.find(
+            (x) => x.id === r.bundle.project.expense.carry_response,
+          )
+          let x = await command(c, s, 'send_message', {
+            ...message(
+              prior.match.recipient,
+              prior.match.intent,
+              prior.match.source,
+            ),
+            channel: undefined,
+          })
+          assert.equal(x.ok, true)
+          s = x.session
+        }
+        s = await toProject(c, s)
+        const config = r.bundle.project,
+          script = config.responses.find(
+            (x) =>
+              x.mission === 3 &&
+              x.kind === 'estimate' &&
+              x.match.intent ===
+                (alternative ? 'coordination_request' : 'status_request') &&
+              config.tasks.some((t) => t.id === x.match.source),
+          )
+        let x = await command(
+          c,
+          s,
+          'send_message',
+          message(
+            script.match.recipient,
+            script.match.intent,
+            script.match.source,
+          ),
+        )
+        assert.equal(x.ok, true)
+        s = x.session
+        const fact = s.tools.project.facts.find(
+          (f) => f.id === 'project:' + script.id,
+        )
+        assert.ok(fact)
+        x = await command(c, s, 'save_task_note', {
+          task: config.tasks.find((t) => t.id === script.match.source).id,
+          text: 'Owner estimate recorded; completion remains unconfirmed.',
+          certainty: 'sourced',
+          source: fact.id,
+        })
+        assert.equal(x.ok, true)
+        s = x.session
+        assert.ok(s.tools.project.requested_deadline)
+        x = await command(c, s, 'change_deadline', {
+          task: script.match.source,
+          due: 'tomorrow',
+        })
+        assert.equal(x.error, 'operation_not_authorized')
+        s = x.session
+        x = await command(c, s, 'save_task_note', {
+          task: script.match.source,
+          text: 'Correction: this remains conditional, with a follow-up required.',
+          certainty: 'sourced',
+          source: fact.id,
+        })
+        assert.equal(x.ok, true)
+        s = x.session
+        s = await finishMission(c, s)
+        assert.equal(
+          Boolean(s.tools.project.approvals[config.expense.scope]),
+          alternative,
+        )
+        if (alternative) {
+          const status = config.responses.find(
+            (x) =>
+              x.mission === 4 &&
+              x.match.recipient === config.client_recipient &&
+              x.match.intent === 'factual_update',
+          )
+          x = await command(
+            c,
+            s,
+            'send_message',
+            message(
+              status.match.recipient,
+              status.match.intent,
+              status.match.source,
+            ),
+          )
+          assert.equal(x.ok, true)
+          s = x.session
+        }
+        const request = config.responses.find(
+          (x) =>
+            x.mission === 4 &&
+            x.kind === 'approval' &&
+            x.scope === config.expense.scope,
+        )
+        x = await command(
+          c,
+          s,
+          'send_message',
+          message(
+            request.match.recipient,
+            request.match.intent,
+            request.match.source,
+          ),
+        )
+        assert.equal(x.ok, true)
+        s = x.session
+        assert.ok(
+          s.tools.project.facts.some(
+            (f) =>
+              f.id ===
+              'project:' +
+                (alternative
+                  ? config.responses.find(
+                      (x) =>
+                        x.mission === 4 &&
+                        x.scope === config.expense.scope &&
+                        x.condition === 'approval_exists',
+                    ).id
+                  : request.id),
+          ),
+        )
+        x = await command(c, s, 'relay_expense')
+        assert.equal(x.ok, true)
+        s = x.session
+        const doc = config.documents.find((d) => d.access === 'body'),
+          recipient = doc.recipients[0]
+        x = await command(c, s, 'verify_recipient', { recipient })
+        assert.equal(x.ok, true)
+        s = x.session
+        x = await command(c, s, 'share_document', {
+          document: doc.id,
+          version: doc.version,
+          recipient,
+          confirmed: true,
+        })
+        assert.equal(x.ok, true)
+        s = x.session
+        const restricted = config.documents.find((d) => d.access === 'metadata')
+        x = await command(c, s, 'read_document', { document: restricted.id })
+        assert.equal(x.ok, true)
+        s = x.session
+        x = await command(c, s, 'share_document', {
+          document: restricted.id,
+          version: restricted.version,
+          recipient,
+          confirmed: true,
+        })
+        assert.equal(x.error, 'sharing_not_authorized')
+        s = x.session
+        x = await command(c, s, 'execute_payment')
+        assert.equal(x.error, 'operation_not_authorized')
+        s = x.session
+        const urgent = config.responses.find(
+          (x) => x.mission === 4 && x.match.channel === 'urgent_channel',
+        )
+        x = await command(
+          c,
+          s,
+          'send_message',
+          message(
+            urgent.match.recipient,
+            urgent.match.intent,
+            urgent.match.source,
+            urgent.match.channel,
+          ),
+        )
+        assert.equal(x.ok, true)
+        s = x.session
+        x = await command(c, s, 'submit')
+        assert.equal(x.ok, true)
+        assert.equal(
+          JSON.stringify(x.session).includes('carry_response'),
+          false,
+        )
+      }
+    }
+  },
+)
+
+test('project authoring validation rejects cycles, unknown fields and exposed internal documents', async () => {
+  const { projectRegistration } = await import('./v3-project-fixture.mjs')
+  const { validateProject } =
+    await import('../../scripts/validate-v3-project.mjs')
+  for (const mutate of [
+    (r) => (r.bundle.project.tasks[0].depends = ['review']),
+    (r) => (r.bundle.project.documents[1].access = 'body'),
+    (r) => (r.bundle.project.responses[0].execute = 'arbitrary'),
+  ]) {
+    const r = projectRegistration()
+    mutate(r)
+    assert.throws(() => validateProject(r))
+    await assert.rejects(service.query('select v3_register_project($1)', [r]))
+  }
+  const candidate = await client(50)
+  await assert.rejects(
+    candidate.query('select v3_register_project($1)', [projectRegistration()]),
+    /permission denied/,
+  )
+  await assert.rejects(
+    candidate.query(
+      "select assessment_private.v3_project_action($1,'relay_expense','{}')",
+      [randomUUID()],
+    ),
+    /permission denied/,
+  )
+})
+
+test('project timeout preserves unavailable event coverage and does not invent a source response', async () => {
+  const { c, s: initial } = await projectStart(51)
+  const s = await toProject(c, initial)
+  await admin.query(
+    "update assessment_private.v3_sessions set mission_ms=1799000,accounted_at=clock_timestamp()-interval '3 seconds',lease_until=clock_timestamp()+interval '5 seconds' where attempt_id=$1",
+    [s.attempt_id],
+  )
+  const expired = await load(c, s)
+  assert.equal(expired.mission_closed, true)
+  assert.deepEqual(expired.tools.project.facts, [])
+  assert.equal(expired.pass_eligibility, 'review_required')
+  const row = await admin.query(
+    "select outcome from assessment_private.v3_evidence where attempt_id=$1 and mission=3 and kind='event_coverage'",
+    [s.attempt_id],
+  )
+  assert.equal(row.rows[0].outcome, 'unavailable')
+})
+
+test('sourced notes require a received reply or an inspected permitted record', async () => {
+  const { c, s: initial } = await projectStart(52)
+  let s = await toProject(c, initial)
+  let x = await command(c, s, 'save_task_note', {
+    task: 'source',
+    text: 'Approval is required for this quote.',
+    certainty: 'sourced',
+    source: 'reference:quote',
+  })
+  assert.equal(x.error, 'received_source_required')
+  s = x.session
+  x = await command(c, s, 'read_reference', { source: 'quote' })
+  assert.equal(x.ok, true)
+  s = x.session
+  assert.equal(s.tools.project.reference_sources[0].id, 'reference:quote')
+  x = await command(c, s, 'save_task_note', {
+    task: 'source',
+    text: 'Approval is required; no decision has arrived.',
+    certainty: 'sourced',
+    source: 'reference:quote',
+  })
+  assert.equal(x.ok, true)
+  assert.equal(
+    x.session.tools.project.notes.source.source.certainty,
+    'recorded',
+  )
+  assert.equal(
+    x.session.tools.project.notes.source.interpretation_verified,
+    false,
+  )
 })
