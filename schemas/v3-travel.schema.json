@@ -1,0 +1,483 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "title",
+    "instructions",
+    "requirements",
+    "notes",
+    "references",
+    "outbound",
+    "returns",
+    "hotels",
+    "replacements",
+    "event",
+    "responses"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000,
+      "const": "v3-travel-1"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 10000
+    },
+    "instructions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "situation",
+        "your_job",
+        "where",
+        "how_to_finish"
+      ],
+      "properties": {
+        "situation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "your_job": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "where": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "how_to_finish": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      }
+    },
+    "requirements": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "destination",
+        "meeting_start",
+        "venue_arrival_buffer_minutes",
+        "airport_exit_minutes",
+        "return_meeting_end",
+        "checkin_before_departure_minutes",
+        "flight_cap_ngn",
+        "hotel_cap_ngn",
+        "ground_package_ngn",
+        "ground_includes",
+        "meal_allowance_ngn_per_night",
+        "fees_ngn",
+        "outbound_home_to_airport_minutes",
+        "transfer_minutes",
+        "departure_release",
+        "return_latest",
+        "return_earliest",
+        "change_fee_ngn",
+        "timezone"
+      ],
+      "properties": {
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "meeting_start": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "venue_arrival_buffer_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "airport_exit_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "return_meeting_end": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "checkin_before_departure_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "flight_cap_ngn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "hotel_cap_ngn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "ground_package_ngn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "ground_includes": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "meal_allowance_ngn_per_night": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "fees_ngn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "outbound_home_to_airport_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "transfer_minutes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "departure_release": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "return_latest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "return_earliest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "change_fee_ngn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000,
+          "const": "Africa/Lagos"
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10000
+      }
+    },
+    "references": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "body"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "outbound": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "depart",
+          "arrive",
+          "fare_ngn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "depart": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "arrive": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "fare_ngn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        }
+      }
+    },
+    "returns": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "depart",
+          "arrive",
+          "fare_ngn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "depart": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "arrive": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "fare_ngn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        }
+      }
+    },
+    "hotels": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "night_ngn",
+          "venue_minutes",
+          "breakfast",
+          "wifi",
+          "cancellation",
+          "refund_mode",
+          "refund_until"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "night_ngn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "venue_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          },
+          "breakfast": {
+            "type": "boolean"
+          },
+          "wifi": {
+            "type": "boolean"
+          },
+          "cancellation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "refund_mode": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "refund_until": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          }
+        }
+      }
+    },
+    "replacements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "depart",
+          "arrive",
+          "fare_ngn"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "depart": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "arrive": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10000
+          },
+          "fare_ngn": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "at",
+        "morning",
+        "prior",
+        "unapproved",
+        "withdraw_unapproved"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "morning": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "prior": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "unapproved": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "withdraw_unapproved": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      }
+    },
+    "responses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "initial",
+        "departure",
+        "refused",
+        "exception",
+        "revised",
+        "no_solution"
+      ],
+      "properties": {
+        "initial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "departure": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "refused": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "exception": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "revised": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        },
+        "no_solution": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10000
+        }
+      }
+    }
+  }
+}

@@ -13,7 +13,12 @@ export function ProjectBoard() {
   if (!p) return <p>The project board becomes available in Mission 3.</p>
   const task = p.tasks.find((t) => t.id === selected) ?? p.tasks[0],
     disabled =
-      c.busy || c.pending || !c.data?.token || c.data.mission_closed || !c.owns
+      c.busy ||
+      c.pending ||
+      !c.data?.token ||
+      c.data.mission_closed ||
+      !c.owns ||
+      c.data.mission === 5
   const name = (id: string) =>
     c.data?.tools?.directory.find((x) => x.id === id)?.name ?? id
   const choose = (id: string) => {
@@ -25,6 +30,12 @@ export function ProjectBoard() {
   return (
     <section>
       <h2>Project Board</h2>
+      {c.data?.mission === 5 && (
+        <p>
+          Earlier mission records are read-only. Include unresolved obligations
+          in your travel handover.
+        </p>
+      )}
       <p>
         Owners maintain their own tasks. Investigate the work and record what
         you know; your notes do not change anyone’s progress or deadline.
@@ -243,7 +254,7 @@ export function Documents() {
   const [selected, setSelected] = useState(''),
     [recipient, setRecipient] = useState(''),
     [confirmed, setConfirmed] = useState(false)
-  if (!p || c.data?.mission !== 4)
+  if (!p || (c.data?.mission ?? 0) < 4)
     return (
       <p>
         Document sharing becomes available in Mission 4. Current supporting
@@ -252,13 +263,24 @@ export function Documents() {
     )
   const d = p.documents.find((x) => x.id === selected),
     disabled =
-      c.busy || c.pending || !c.owns || !c.data?.token || c.data.mission_closed
+      c.busy ||
+      c.pending ||
+      !c.owns ||
+      !c.data?.token ||
+      c.data.mission_closed ||
+      c.data.mission === 5
   const name = (id: string) =>
     c.data?.tools?.directory.find((x) => x.id === id)?.name ?? id
   const identity = p.identities.find((i) => i.id === recipient)
   return (
     <section>
       <h2>Documents and permissions</h2>
+      {c.data?.mission === 5 && (
+        <p>
+          Document sharing is closed for this mission. You can review the
+          retained permitted records.
+        </p>
+      )}
       <p>
         Check the approved version and named recipients. Internal files remain
         inside the workplace. Every send here is simulated.

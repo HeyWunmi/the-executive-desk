@@ -1,3 +1,4 @@
+import { TravelDesk } from '../../src/features/assessment/v3/Travel'
 import {
   ProjectBoard,
   Documents,
@@ -48,6 +49,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="sent" element={<Sent />} />
             <Route path="project" element={<ProjectBoard />} />
             <Route path="documents" element={<Documents />} />
+            <Route path="travel" element={<TravelDesk />} />
           </Route>
         </Routes>
       </SessionProvider>

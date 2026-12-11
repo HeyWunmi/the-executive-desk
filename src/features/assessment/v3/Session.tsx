@@ -11,6 +11,14 @@ import { useAuth } from '../../auth/AuthProvider'
 import { transport, messages } from './api'
 import type { V3Transport, V3Session, CommandRequest, Draft } from './api'
 const actionNotices: Record<string, string> = {
+  save_travel_plan: 'Itinerary proposal saved. This is not a reservation.',
+  request_travel_approval:
+    'Travel decision received. Review approval status and any new alert.',
+  reserve_travel:
+    'Fictional reservation confirmed. No real booking or payment was made.',
+  cancel_travel:
+    'Fictional reservation cancelled. Retained costs are included in future estimates.',
+  travel_update: 'Travel update sent to Daniel in the simulation.',
   share_document: 'Approved attachment sent in the simulation.',
   relay_expense: 'Recorded approval relayed to finance. No payment was made.',
   save_task_note: 'Investigation note saved with its source or assumption.',
@@ -200,6 +208,7 @@ export function SessionProvider({
         return false
       if (
         kind === 'submit' &&
+        s.mission !== 5 &&
         draftRef.current.body &&
         JSON.stringify(draftRef.current) !== saved.current
       ) {
@@ -347,6 +356,7 @@ export function SessionProvider({
   useEffect(() => {
     if (
       !data?.token ||
+      data.mission === 5 ||
       data.mission_closed ||
       busy ||
       pending ||
