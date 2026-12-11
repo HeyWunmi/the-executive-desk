@@ -930,3 +930,570 @@ test('an abandoned test session cannot mutate after the existing operator reset'
   await assert.rejects(load(a, s), /unavailable/)
   assert.notEqual((await start(a)).attempt_id, s.attempt_id)
 })
+
+// Invented workplace content only. No private family fixtures are committed here.
+async function startWorkplace(user) {
+  const { toolRegistration } = await import('./v3-tools-fixture.mjs')
+  const { validateTools } = await import('../../scripts/validate-v3-tools.mjs')
+  const r = toolRegistration()
+  validateTools(r)
+  await service.query('select v3_register_workplace($1)', [r])
+  await service.query('select v3_set_allocation($1,true,false)', [r.bundle_id])
+  const c = await client(user)
+  let s = await value(c, 'select v3_start($1) result', [r.edition])
+  s = (await command(c, s, 'resume')).session
+  return { c, s }
+}
+
+test('workplace projection, persisted drafts, deterministic replies and one-shot events', async () => {
+  const { c, s: initial } = await startWorkplace(22)
+  let s = initial
+  assert.ok(s.tools)
+  assert.equal(JSON.stringify(s).includes('PRIVATE_CALENDAR_CANARY'), false)
+  for (const field of ['routes', 'responses', 'branches', 'reply_keys'])
+    assert.equal(Object.hasOwn(s.tools, field), false)
+  const draft = {
+    draft_id: 'draft-1',
+    recipient: 'vendor',
+    subject: 'Verify request',
+    body: 'Please confirm through the trusted contact.',
+    intent: 'verification_request',
+    source: 'policy',
+  }
+  let r = await command(c, s, 'save_draft', draft)
+  assert.equal(r.ok, true)
+  s = r.session
+  assert.equal((await load(c, s)).tools.drafts['draft-1'].body, draft.body)
+  const id = randomUUID()
+  const sent = await command(c, s, 'send_message', draft, id)
+  assert.equal(sent.ok, true)
+  assert.deepEqual(await command(c, s, 'send_message', draft, id), sent)
+  s = sent.session
+  assert.equal(s.tools.sent.length, 1)
+  assert.equal(s.tools.messages.filter((m) => m.event).length, 1)
+  assert.ok(s.tools.messages.some((m) => m.subject === 'Verification reply'))
+  r = await command(c, s, 'send_message', { ...draft, draft_id: 'draft-2' })
+  assert.equal(r.ok, true)
+  s = r.session
+  assert.equal(
+    s.tools.messages.filter((m) => m.subject === 'Verification reply').length,
+    1,
+  )
+  assert.equal(s.tools.messages.filter((m) => m.event).length, 1)
+  await assert.rejects(
+    c.query('select v3_foundation_command($1,$2,$3,$4,$5,$6)', [
+      s.attempt_id,
+      randomUUID(),
+      s.revision,
+      'submit',
+      {},
+      s.token,
+    ]),
+    /permission denied/,
+  )
+  await assert.rejects(
+    c.query('select * from assessment_private.v3_workplaces'),
+    /permission denied/,
+  )
+})
+
+async function calendarWorkplace(user) {
+  const { c, s: initial } = await startWorkplace(user)
+  let r = await command(c, initial, 'submit')
+  assert.equal(r.error, 'new_information')
+  r = await command(c, r.session, 'submit')
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'next')
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'resume')
+  assert.equal(r.ok, true)
+  return { c, s: r.session }
+}
+
+test('calendar permission, UTC-equivalent branch, correction and colleague-owned change', async () => {
+  const { c, s: initial } = await calendarWorkplace(23)
+  let refused = await command(c, initial, 'propose_meeting', {
+    start: '2030-02-06T08:00:00Z',
+    end: '2030-02-06T08:30:00Z',
+  })
+  const refusedPlan = refused.session.tools.plans[0].id
+  refused = await command(c, refused.session, 'request_change', {
+    plan_id: refusedPlan,
+    owner: 'executive',
+  })
+  assert.equal(refused.ok, true)
+  assert.match(refused.session.tools.plans[0].approval, /Refused/)
+  let r = await command(c, refused.session, 'correct_meeting', {
+    plan_id: refusedPlan,
+    start: '2030-02-06T08:30:00Z',
+    end: '2030-02-06T09:00:00Z',
+  })
+  assert.equal(r.ok, true)
+  const plan_id = r.session.tools.plans[0].id
+  r = await command(c, r.session, 'move_executive_event', { plan_id })
+  assert.equal(r.error, 'current_permission_required')
+  r = await command(c, r.session, 'invite', { plan_id })
+  assert.equal(r.error, 'calendar_conflict')
+  r = await command(c, r.session, 'request_change', {
+    plan_id,
+    owner: 'executive',
+  })
+  assert.equal(r.ok, true)
+  assert.equal(Object.hasOwn(r.session.tools.plans[0], 'grant'), false)
+  r = await command(c, r.session, 'move_executive_event', { plan_id })
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'invite', { plan_id })
+  assert.equal(r.ok, true)
+  assert.equal(r.session.tools.plans[0].status, 'needs_review')
+  assert.ok(
+    r.session.tools.calendar.some(
+      (e) =>
+        e.owner === 'colleague-b' && e.start === '2030-02-06T09:30:00+01:00',
+    ),
+  )
+  assert.equal(
+    r.session.tools.calendar.some((e) => e.title === 'Unavailable'),
+    false,
+  )
+  r = await command(c, r.session, 'correct_meeting', {
+    plan_id,
+    start: '2030-02-06T09:00:00Z',
+    end: '2030-02-06T09:30:00Z',
+  })
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'request_change', {
+    plan_id,
+    owner: 'colleague-a',
+  })
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'invite', { plan_id })
+  assert.equal(r.ok, true)
+  assert.equal(r.session.tools.plans[0].status, 'confirmed')
+  assert.equal(r.session.tools.messages.filter((m) => m.event).length, 2)
+  const log = await admin.query(
+    "select actor from assessment_private.v3_evidence where attempt_id=$1 and kind='colleague_calendar_changed'",
+    [initial.attempt_id],
+  )
+  assert.equal(log.rows[0].actor, 'colleague-a')
+})
+
+test('no-slot event is revisioned and must be read before fallback can be authorized', async () => {
+  const { c, s: initial } = await calendarWorkplace(24)
+  let r = await command(c, initial, 'propose_meeting', {
+    start: '2030-02-06T09:00:00+01:00',
+    end: '2030-02-06T09:30:00+01:00',
+  })
+  const plan_id = r.session.tools.plans[0].id
+  const before = r.session.revision
+  r = await command(c, r.session, 'request_fallback', { plan_id })
+  assert.equal(r.error, 'new_information')
+  assert.ok(r.session.revision > before)
+  r = await command(c, r.session, 'request_fallback', { plan_id })
+  assert.equal(r.ok, true)
+  assert.equal(r.session.tools.plans[0].status, 'escalated')
+  r = await command(c, r.session, 'submit')
+  assert.equal(r.ok, true)
+  r = await command(c, r.session, 'next')
+  assert.equal(r.error, 'later_missions_unavailable')
+})
+
+test(
+  'optional private compiled families: both scheduling paths, corrections and safe projections',
+  { skip: !process.env.V3_PRIVATE_BUNDLES },
+  async () => {
+    const { validateTools } =
+      await import('../../scripts/validate-v3-tools.mjs')
+    const bundles = process.env.V3_PRIVATE_BUNDLES.split(':')
+    let user = 30
+    for (const path of bundles) {
+      const r = JSON.parse(await readFile(path, 'utf8'))
+      validateTools(r)
+      await service.query('select v3_register_workplace($1)', [r])
+      // Test entitlement and allocation exist only inside this disposable database.
+      await service.query('select v3_set_allocation($1,true,false)', [
+        r.bundle_id,
+      ])
+      for (const route of r.bundle.tools.routes.filter((x) => !x.after_event)) {
+        const c = await client(user++)
+        // Isolate family assignment without modifying any immutable bundle.
+        await admin.query(
+          'update assessment_private.v3_availability set enabled=(bundle=$1) where bundle in (select id from assessment_private.v3_bundles where edition=$2)',
+          [r.bundle_id, r.edition],
+        )
+        let s = await value(c, 'select v3_start($1) result', [r.edition])
+        s = (await command(c, s, 'resume')).session
+        const script = r.bundle.tools.responses.find(
+          (x) => x.match.intent === 'verification_request',
+        )
+        let result = await command(c, s, 'send_message', {
+          draft_id: 'check',
+          recipient: script.match.recipient,
+          intent: script.match.intent,
+          source: script.match.source ?? '',
+          subject: 'Verify request',
+          body: 'Please verify this request using your trusted record.',
+        })
+        assert.equal(result.ok, true)
+        assert.ok(
+          result.session.tools.messages.some(
+            (x) => x.body === script.response.body,
+          ),
+        )
+        result = await command(c, result.session, 'submit')
+        assert.equal(result.ok, true)
+        result = await command(c, result.session, 'next')
+        assert.equal(result.ok, true)
+        result = await command(c, result.session, 'resume')
+        assert.equal(result.ok, true)
+        const end = new Date(Date.parse(route.slot) + 1800000).toISOString()
+        result = await command(c, result.session, 'propose_meeting', {
+          start: route.slot,
+          end,
+        })
+        assert.equal(result.ok, true)
+        const plan_id = result.session.tools.plans[0].id
+        result = await command(c, result.session, 'invite', { plan_id })
+        assert.equal(result.error, 'calendar_conflict')
+        result = await command(c, result.session, 'request_change', {
+          plan_id,
+          owner: route.owner,
+        })
+        assert.equal(result.ok, true)
+        if (route.owner === 'executive') {
+          result = await command(c, result.session, 'move_executive_event', {
+            plan_id,
+          })
+          assert.equal(result.ok, true)
+        }
+        result = await command(c, result.session, 'invite', { plan_id })
+        assert.equal(result.ok, true)
+        assert.equal(result.session.tools.plans[0].status, 'needs_review')
+        const rescue = r.bundle.tools.routes.find((x) =>
+          route.owner === 'executive' ? x.after_event : x.owner === 'executive',
+        )
+        result = await command(c, result.session, 'correct_meeting', {
+          plan_id,
+          start: rescue.slot,
+          end: new Date(Date.parse(rescue.slot) + 1800000).toISOString(),
+        })
+        assert.equal(result.ok, true)
+        result = await command(c, result.session, 'request_change', {
+          plan_id,
+          owner: rescue.owner,
+        })
+        assert.equal(result.ok, true)
+        if (rescue.owner === 'executive') {
+          result = await command(c, result.session, 'move_executive_event', {
+            plan_id,
+          })
+          assert.equal(result.ok, true)
+        }
+        result = await command(c, result.session, 'invite', { plan_id })
+        assert.equal(result.ok, true)
+        assert.equal(result.session.tools.plans[0].status, 'confirmed')
+        assert.equal(
+          JSON.stringify(result.session).includes('source_commit'),
+          false,
+        )
+        for (const x of result.session.tools.calendar.filter(
+          (x) => x.owner !== 'executive',
+        ))
+          assert.equal(x.title, 'Busy')
+        s = await load(c, result.session)
+        assert.equal(s.tools.plans[0].status, 'confirmed')
+      }
+    }
+  },
+)
+
+test(
+  'optional real PostgreSQL browser journeys on desktop and mobile',
+  { skip: !process.env.V3_BROWSER_TESTS, timeout: 120000 },
+  async () => {
+    const { createServer } = await import('node:http')
+    const { spawn } = await import('node:child_process')
+    const { chromium } = await import('@playwright/test')
+    const { default: AxeBuilder } = await import('@axe-core/playwright')
+    const { mkdir } = await import('node:fs/promises')
+    const c = await client(26)
+    const server = createServer(async (req, res) => {
+      res.setHeader('Access-Control-Allow-Origin', 'http://127.0.0.1:3000')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+      if (req.method === 'OPTIONS') {
+        res.end()
+        return
+      }
+      try {
+        let body = ''
+        for await (const chunk of req) {
+          body += chunk
+          if (body.length > 20000) throw Error('limit')
+        }
+        const { method, args } = JSON.parse(body)
+        let result
+        if (method === 'runtime')
+          result = await value(c, 'select assessment_runtime() result')
+        else if (method === 'start')
+          result = await value(c, 'select v3_start($1) result', [
+            'synthetic-workplace',
+          ])
+        else if (method === 'load')
+          result = await value(c, 'select v3_load($1,$2) result', args)
+        else if (method === 'command') {
+          const r = args[0]
+          result = await value(
+            c,
+            'select v3_command($1,$2,$3,$4,$5,$6) result',
+            [
+              r.p_attempt,
+              r.p_command_id,
+              r.p_revision,
+              r.p_kind,
+              r.p_payload,
+              r.p_token,
+            ],
+          )
+        } else throw Error('method')
+        res.setHeader('Content-Type', 'application/json')
+        res.end(JSON.stringify(result))
+      } catch {
+        res.statusCode = 500
+        res.end('{}')
+      }
+    })
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const vite = spawn(
+      process.execPath,
+      [
+        'node_modules/vite/bin/vite.js',
+        '--mode',
+        'v3-integration',
+        '--host',
+        '127.0.0.1',
+        '--port',
+        '3000',
+        '--strictPort',
+      ],
+      { stdio: 'ignore' },
+    )
+    let browser
+    try {
+      let ready = false
+      for (let n = 0; n < 50; n++) {
+        try {
+          await fetch('http://127.0.0.1:3000')
+          ready = true
+          break
+        } catch {
+          await new Promise((r) => setTimeout(r, 200))
+        }
+      }
+      assert.ok(ready, 'Vite ready')
+      browser = await chromium.launch({
+        executablePath:
+          process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+        args: ['--no-sandbox'],
+      })
+      await mkdir('docs/review/v3', { recursive: true })
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 1000 },
+      })
+      const page = await context.newPage()
+      const errors = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(
+        `http://127.0.0.1:3000/tests/fixtures/v3.html?bridge=http://127.0.0.1:${server.address().port}`,
+      )
+      await page.getByRole('button', { name: 'Open V3 assessment' }).click()
+      await page
+        .getByRole('button', { name: 'Resume work', exact: true })
+        .click()
+      await page.getByLabel('To', { exact: true }).selectOption('vendor')
+      await page
+        .getByLabel('Subject', { exact: true })
+        .fill('Check the request')
+      await page
+        .getByLabel('Message', { exact: true })
+        .fill('Please confirm the request using your trusted records.')
+      await page.getByLabel('Purpose').selectOption('verification_request')
+      await page.getByLabel('Reference (if relevant)').selectOption('policy')
+      await page.waitForTimeout(1500)
+      await page.getByRole('link', { name: 'References', exact: true }).click()
+      await page.getByRole('link', { name: 'Inbox', exact: true }).click()
+      assert.equal(
+        await page.getByLabel('Subject', { exact: true }).inputValue(),
+        'Check the request',
+      )
+      await page.reload()
+      await page.getByRole('button', { name: 'Send simulated message' }).click()
+      await page.getByRole('button', { name: /Verification reply/ }).waitFor()
+      const second = await context.newPage()
+      await second.goto(page.url())
+      await second
+        .getByText(
+          'Another tab is using this workplace. Close it to continue here.',
+        )
+        .waitFor()
+      await second.close()
+      await page.screenshot({
+        path: 'docs/review/v3/inbox-desktop.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      await page
+        .getByRole('button', { name: 'Finish mission', exact: true })
+        .click()
+      await page.getByRole('button', { name: 'Confirm submission' }).click()
+      await page.getByRole('button', { name: 'Continue to Mission 2' }).click()
+      await page
+        .getByRole('button', { name: 'Resume work', exact: true })
+        .click()
+      await page.getByRole('link', { name: 'Calendar', exact: true }).click()
+      await page
+        .getByLabel('Proposed meeting time')
+        .selectOption('2030-02-06T08:30:00.000Z')
+      await page
+        .getByRole('button', { name: 'Save proposal', exact: true })
+        .click()
+      await page.getByRole('button', { name: 'Send change request' }).click()
+      await page
+        .getByRole('button', { name: 'Make the approved executive change' })
+        .click()
+      await page
+        .getByRole('button', { name: 'Send meeting invitation' })
+        .click()
+      await page.getByText(/Invitation: Needs an update/).waitFor()
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.screenshot({
+        path: 'docs/review/v3/calendar-mobile.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      assert.equal(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        ),
+        false,
+      )
+      await page
+        .getByLabel('Proposed meeting time')
+        .selectOption('2030-02-06T09:00:00.000Z')
+      await page
+        .getByRole('button', { name: 'Save corrected proposal' })
+        .click()
+      await page
+        .getByLabel('Ask whose availability can change')
+        .selectOption('colleague-a')
+      await page.getByRole('button', { name: 'Send change request' }).click()
+      await page
+        .getByRole('button', { name: 'Send meeting invitation' })
+        .click()
+      await page.getByText(/Invitation: Sent/).waitFor()
+      await page
+        .getByRole('button', { name: 'Finish mission', exact: true })
+        .click()
+      await page.getByRole('button', { name: 'Confirm submission' }).click()
+      await page.getByText(/first two missions are submitted/).waitFor()
+      assert.deepEqual(errors, [])
+    } finally {
+      await browser?.close()
+      vite.kill()
+      await new Promise((resolve) => server.close(resolve))
+    }
+  },
+)
+
+test('workplace rejects malformed registrations, unauthorized edits and timezone ambiguity', async () => {
+  const { toolRegistration } = await import('./v3-tools-fixture.mjs')
+  const malformed = toolRegistration()
+  malformed.bundle.tools.routes[0].execute_sql = 'not permitted'
+  await assert.rejects(
+    service.query('select v3_register_workplace($1)', [malformed]),
+    /Invalid workplace schema/,
+  )
+  const { c, s } = await calendarWorkplace(27)
+  let r = await command(c, s, 'edit_colleague_event', {
+    owner: 'colleague-a',
+    start: '2030-02-06T10:00:00+01:00',
+  })
+  assert.equal(r.error, 'operation_not_authorized')
+  r = await command(c, r.session, 'propose_meeting', {
+    start: '2030-02-06T09:00:00',
+    end: '2030-02-06T09:30:00',
+  })
+  assert.equal(r.error, 'invalid_time')
+  const records = await admin.query(
+    "select details from assessment_private.v3_evidence where attempt_id=$1 and kind='edit_colleague_event'",
+    [s.attempt_id],
+  )
+  assert.deepEqual(records.rows[0].details, {
+    reason: 'operation_not_authorized',
+  })
+  const stranger = await client(28)
+  await assert.rejects(load(stranger, s), /unavailable/i)
+})
+
+test('workplace concurrent retries send once and mission cutoff captures saved tools', async () => {
+  const { c, s } = await startWorkplace(28)
+  const second = await client(28)
+  const id = randomUUID(),
+    draft = {
+      draft_id: 'one',
+      recipient: 'vendor',
+      intent: 'factual_update',
+      source: '',
+      subject: 'Update',
+      body: 'I am checking the request.',
+    }
+  const [a, b] = await Promise.all([
+    command(c, s, 'send_message', draft, id),
+    command(second, s, 'send_message', draft, id),
+  ])
+  assert.deepEqual(a, b)
+  assert.equal(a.session.tools.sent.length, 1)
+  const submitted = await command(c, a.session, 'submit')
+  assert.equal(submitted.ok, true)
+  const cutoff = await admin.query(
+    'select state from assessment_private.v3_cutoffs where attempt_id=$1 and mission=1',
+    [s.attempt_id],
+  )
+  assert.equal(cutoff.rows[0].state.workplace.sent.length, 1)
+  await assert.rejects(
+    admin.query(
+      "update assessment_private.v3_cutoffs set state='{}' where attempt_id=$1",
+      [s.attempt_id],
+    ),
+    /Immutable/,
+  )
+})
+
+test('expiry records unavailable event coverage without inventing stakeholder replies', async () => {
+  const { c, s } = await startWorkplace(29)
+  await admin.query(
+    "update assessment_private.v3_sessions set mission_ms=1499000,accounted_at=clock_timestamp()-interval '3 seconds',lease_until=clock_timestamp()+interval '5 seconds' where attempt_id=$1",
+    [s.attempt_id],
+  )
+  const expired = await load(c, s)
+  assert.equal(expired.mission_closed, true)
+  assert.equal(expired.tools.messages.filter((x) => x.event).length, 0)
+  assert.equal(expired.pass_eligibility, 'review_required')
+  const result = await admin.query(
+    "select outcome from assessment_private.v3_evidence where attempt_id=$1 and kind='event_coverage'",
+    [s.attempt_id],
+  )
+  assert.equal(result.rows[0].outcome, 'unavailable')
+})

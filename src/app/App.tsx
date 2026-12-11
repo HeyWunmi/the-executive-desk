@@ -1,3 +1,13 @@
+import { RuntimeBoundary } from '../features/assessment/v3/RuntimeBoundary'
+import { SessionProvider } from '../features/assessment/v3/Session'
+import {
+  WorkplaceShell,
+  Inbox as V3Inbox,
+  Calendar as V3Calendar,
+  References,
+  Followups,
+  Sent,
+} from '../features/assessment/v3/Workplace'
 import { Orientation } from '../features/assessment/Orientation'
 import { Results } from '../features/assessment/Results'
 import { Assessment } from '../features/assessment/Assessment'
@@ -56,18 +66,83 @@ export function App() {
         />
         <Route element={<ProtectedRoute />}>
           <Route path="/workspace" element={<Workspace />}>
-            <Route index element={<Dashboard />} />
+            <Route
+              index
+              element={
+                <RuntimeBoundary>
+                  <Dashboard />
+                </RuntimeBoundary>
+              }
+            />
+            <Route
+              path="v3"
+              element={
+                <SessionProvider>
+                  <WorkplaceShell />
+                </SessionProvider>
+              }
+            >
+              <Route index element={<V3Inbox />} />
+              <Route path="inbox" element={<V3Inbox />} />
+              <Route path="calendar" element={<V3Calendar />} />
+              <Route path="references" element={<References />} />
+              <Route path="followups" element={<Followups />} />
+              <Route path="sent" element={<Sent />} />
+            </Route>
             <Route path="onboarding" element={<Onboarding />} />
             <Route path="orientation" element={<Orientation />} />
             {['calendar', 'chat', 'documents'].map((tool) => (
-              <Route key={tool} path={tool} element={<Assessment />} />
+              <Route
+                key={tool}
+                path={tool}
+                element={
+                  <RuntimeBoundary>
+                    <Assessment />
+                  </RuntimeBoundary>
+                }
+              />
             ))}
-            <Route path="results" element={<Results />} />
-            <Route path="inbox" element={<Assessment />} />
-            <Route path="tasks" element={<Assessment tasksOnly />} />
-            <Route path="missions/1" element={<Assessment />} />
+            <Route
+              path="results"
+              element={
+                <RuntimeBoundary>
+                  <Results />
+                </RuntimeBoundary>
+              }
+            />
+            <Route
+              path="inbox"
+              element={
+                <RuntimeBoundary>
+                  <Assessment />
+                </RuntimeBoundary>
+              }
+            />
+            <Route
+              path="tasks"
+              element={
+                <RuntimeBoundary>
+                  <Assessment tasksOnly />
+                </RuntimeBoundary>
+              }
+            />
+            <Route
+              path="missions/1"
+              element={
+                <RuntimeBoundary>
+                  <Assessment />
+                </RuntimeBoundary>
+              }
+            />
             <Route path="profile" element={<Profile />} />
-            <Route path="missions/:missionId" element={<Assessment />} />
+            <Route
+              path="missions/:missionId"
+              element={
+                <RuntimeBoundary>
+                  <Assessment />
+                </RuntimeBoundary>
+              }
+            />
           </Route>
         </Route>
         <Route

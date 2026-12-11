@@ -1,6 +1,6 @@
 import { AssessmentProgress } from '../assessment/Progress'
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useParams, useLocation } from 'react-router-dom'
 import {
   ArrowRight,
   CalendarDays,
@@ -26,6 +26,17 @@ const navigation = [
   ['Profile', '/profile', UserRound],
 ] as const
 export function Workspace() {
+  const v3 = useLocation().pathname.startsWith('/workspace/v3')
+  const toolPath = (path: string) =>
+    v3
+      ? ({
+          '/inbox': '/v3/inbox',
+          '/calendar': '/v3/calendar',
+          '/chat': '/v3/inbox',
+          '/tasks': '/v3/followups',
+          '/documents': '/v3/references',
+        }[path] ?? path)
+      : path
   const [open, setOpen] = useState(false)
   return (
     <div className="workspace">
@@ -44,7 +55,7 @@ export function Workspace() {
           {navigation.map(([label, path, Icon]) => (
             <NavLink
               end={path === ''}
-              to={`/workspace${path}`}
+              to={`/workspace${toolPath(path)}`}
               key={label}
               onClick={() => setOpen(false)}
             >
@@ -99,6 +110,11 @@ export function Dashboard() {
       <p>
         <Link className="text-link" to="/workspace/orientation">
           New here? Try the untimed practice desk
+        </Link>
+      </p>
+      <p>
+        <Link className="text-link" to="/workspace/v3">
+          Open the V3 workplace pilot
         </Link>
       </p>
       <AssessmentProgress />
