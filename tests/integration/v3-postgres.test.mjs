@@ -3336,3 +3336,24 @@ test('reviews: a complete but refused travel proposal is a decision request, not
   )
   assert.equal(result.missions[0].notices.length, 0)
 })
+
+test('reviews: incomplete evidence nodes fail closed rather than SQL-null acceptance', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const { validateReviews } =
+    await import('../../scripts/validate-v3-reviews.mjs')
+  for (const node of [
+    { op: 'event', match: {} },
+    { op: 'calendar' },
+    { op: 'travel' },
+    { op: 'all', children: [{ op: 'event', match: {} }] },
+  ]) {
+    const r = reviewRegistration()
+    r.bundle_id = 'synthetic-invalid-null-node'
+    r.bundle.grading.missions[0].observations.result = node
+    assert.throws(() => validateReviews(r))
+    await assert.rejects(
+      () => service.query('select v3_register_reviews($1)', [r]),
+      /Unsupported evidence predicate/,
+    )
+  }
+})

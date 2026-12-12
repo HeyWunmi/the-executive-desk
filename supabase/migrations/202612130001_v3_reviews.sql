@@ -35,7 +35,7 @@ begin
  if d>5 or jsonb_typeof(n) is distinct from 'object' or octet_length(n::text)>10000 or exists(select 1 from jsonb_object_keys(n) k where k not in ('op','children','kind','match','mode','reason')) then return false;end if;
  if n->>'op' in ('all','any') then
   if jsonb_typeof(n->'children') is distinct from 'array' or jsonb_array_length(n->'children') not between 1 and 8 then return false;end if;
-  for x in select value from jsonb_array_elements(n->'children') loop if not assessment_private.v3_review_node_valid(x,d+1) then return false;end if;end loop;
+  for x in select value from jsonb_array_elements(n->'children') loop if assessment_private.v3_review_node_valid(x,d+1) is distinct from true then return false;end if;end loop;
   return true;
  elsif n->>'op'='unsupported' then return jsonb_typeof(n->'reason')='string';
  elsif n->>'op'='event' then
@@ -57,11 +57,12 @@ begin
   if orig is null or jsonb_array_length(orig->'criteria')<>jsonb_array_length(m->'criteria') then raise exception 'Assigned policy mismatch';end if;
   if (select count(*) from jsonb_object_keys(m->'observations'))>32 then raise exception 'Unbounded observations';end if;
   for o in select key,value from jsonb_each(m->'observations') loop
-   if not assessment_private.v3_review_node_valid(o.value) then raise exception 'Unsupported evidence predicate';end if;
+   if assessment_private.v3_review_node_valid(o.value) is distinct from true then raise exception 'Unsupported evidence predicate';end if;
   end loop;
   total:=0;ids:='{}';
   for c in select value from jsonb_array_elements(m->'criteria') loop
    if c->>'id'=any(ids) or not exists(select 1 from jsonb_array_elements(orig->'criteria') x where x->'id'=c->'id' and x->'points'=c->'points' and x->'skill'=c->'skill' and x->'full'->'all'=c->'full' and x->'partial'->'any'=c->'partial' and x->'partial_fraction'='0.5'::jsonb) then raise exception 'Immutable scoring contract mismatch';end if;
+   if jsonb_typeof(c->'points') is distinct from 'number' or (c->>'points')::numeric not between 1 and 100 or trunc((c->>'points')::numeric)<>(c->>'points')::numeric then raise exception 'Invalid criterion points';end if;
    ids:=array_append(ids,c->>'id');total:=total+(c->>'points')::integer;
    if jsonb_array_length(c->'full') not between 1 and 16 or jsonb_array_length(c->'partial') not between 1 and 16 then raise exception 'Unbounded criteria';end if;
    for k in select jsonb_array_elements_text((c->'full')||(c->'partial')) loop if not m->'observations' ? k then raise exception 'Unbound observation';end if;end loop;
@@ -79,7 +80,7 @@ end $$;
 create function assessment_private.v3_review_observation_v1(a uuid,mi integer,n jsonb,d integer default 0) returns jsonb language plpgsql stable set search_path='' as $$
 declare cut assessment_private.v3_cutoffs;w jsonb;v jsonb;x jsonb;refs jsonb:='[]';met boolean:=false;covered boolean:=true;child jsonb;any_met boolean:=false;all_met boolean:=true;rows integer:=0;target_plan jsonb;
 begin
- if not assessment_private.v3_review_node_valid(n,d) then raise exception 'Invalid pinned evaluator contract';end if;
+ if assessment_private.v3_review_node_valid(n,d) is distinct from true then raise exception 'Invalid pinned evaluator contract';end if;
  select * into cut from assessment_private.v3_cutoffs where attempt_id=a and mission=mi;w:=cut.state->'workplace';
  if n->>'op'='unsupported' then covered:=false;
  elsif n->>'op' in ('all','any') then

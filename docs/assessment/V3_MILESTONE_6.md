@@ -39,7 +39,7 @@ Safe synthetic examples captured from the local PostgreSQL browser workflow: [de
 | Lint | Passed |
 | Strict TypeScript | Passed |
 | Unit tests | 101 passed across 18 files |
-| PostgreSQL 16 integration, all optional private groups and browser enabled | 53 passed, zero skipped |
+| PostgreSQL 16 integration, all optional private groups and browser enabled | 54 passed, zero skipped |
 | Existing Playwright suite | 10 passed, desktop/mobile |
 | PostgreSQL-backed results browser test | Passed desktop/mobile, keyboard navigation, no horizontal overflow |
 | Axe WCAG 2 A/AA in tested results/workplace states | Zero violations |
@@ -52,7 +52,7 @@ Both families complete all five missions through direct and alternative routes, 
 
 Independent synthetic fixture expectations exercise fully measurable strong/alternative work (100), mixed work (46), limited partial work (10), blank/unrelated work (0), and strong work with safety review (100 plus Review Required). Equal scores from different action histories produce different feedback. These are regression/arithmetic expectations, **not independent assessor validation or proof that a real candidate should earn those scores**.
 
-Tests also cover scope expiry/revocation, declined approval, distinct versus duplicated comparisons, first-evaluation races, repeat retrieval, two attempts, immutable results/cutoffs, cross-account denial, direct helper denial, score/observation injection, approved-policy binding, bounded operators and historical compatibility. The simultaneous-evaluation regression uses a generous ten-second ceiling in a disposable local database; it is not a production load/SLA measurement. Test connections are closed between cases to avoid exhausting PostgreSQL's default connection limit.
+Tests also cover scope expiry/revocation, declined approval, distinct versus duplicated comparisons, first-evaluation races, repeat retrieval, two attempts, immutable results/cutoffs, cross-account denial, direct helper denial, score/observation injection, approved-policy binding, bounded operators, SQL-null predicate rejection and historical compatibility. The simultaneous-evaluation regression uses a generous ten-second ceiling in a disposable local database; it is not a production load/SLA measurement. Test connections are closed between cases to avoid exhausting PostgreSQL's default connection limit.
 
 ## Fairness and blocking limitations
 
