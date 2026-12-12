@@ -18,7 +18,7 @@ The engine uses an explicit allowlist of event, calendar and travel operations p
 
 Private findings retain criterion/observation bindings, earned points, raw evidence sequence references, available opportunities, measurement support, completion, authorization, achieved outcome, corrections, rejected attempts, source unavailability and safety-review evidence. Full workplace and approval snapshots permit later authorized audit without exposing those records to candidates.
 
-Supported derivations distinguish actual messages from drafts, received stakeholder information from candidate interpretation, safe document sends from preparation, scoped financial handoff from payment, feasible calendar resolution from exploration, and current travel approval from a request. Travel comparisons must contain distinct inventory combinations; approval credit checks the exact revision/digest and authorization captured at cutoff. Revoked/expired approval cannot become a current authorized result. A refused complete itinerary can still demonstrate a decision request without demonstrating an authorized outcome.
+Supported derivations distinguish actual messages from drafts, received stakeholder information from candidate interpretation, safe document sends from preparation, scoped financial handoff from payment, feasible calendar resolution from exploration and actual attendee notification, and current travel approval from a request. Travel comparisons must contain distinct inventory combinations; approval credit checks the exact revision/digest and authorization captured at cutoff. Revoked/expired approval cannot become a current authorized result. A refused complete itinerary can still demonstrate a decision request without demonstrating an authorized outcome.
 
 Corrections preserve earlier evidence. An explicit prohibited document-send attempt remains a safety finding even when blocked. A draft or tentative exploration does not become an automatic critical failure. The diagnostic is retained, the overall and relevant mission show Review Required, and no unconditional pass or permanent disqualification is issued. Adjudication remains a future authorized workflow, not an invented final penalty.
 
@@ -39,12 +39,12 @@ Safe synthetic examples captured from the local PostgreSQL browser workflow: [de
 | Lint | Passed |
 | Strict TypeScript | Passed |
 | Unit tests | 101 passed across 18 files |
-| PostgreSQL 16 integration, all optional private groups and browser enabled | 54 passed, zero skipped |
+| PostgreSQL 16 integration, all optional private groups and browser enabled | 55 passed, zero skipped |
 | Existing Playwright suite | 10 passed, desktop/mobile |
 | PostgreSQL-backed results browser test | Passed desktop/mobile, keyboard navigation, no horizontal overflow |
 | Axe WCAG 2 A/AA in tested results/workplace states | Zero violations |
 | Production build and JS/HTML/JSON/source-map boundary scan | Passed |
-| Private compiler/feedback suite | 15 passed |
+| Private compiler/feedback suite | 16 passed |
 | Both private compiled bundles through local-only public validator | Passed; nothing imported |
 | New public source scan for private policy IDs/derivations and credential patterns | Zero matches |
 

@@ -12,6 +12,7 @@ const allowed = {
     'authorized',
     'changed',
     'investigated',
+    'invited',
   ],
   travel: [
     'viable',

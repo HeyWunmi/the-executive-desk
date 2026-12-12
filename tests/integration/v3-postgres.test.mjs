@@ -3357,3 +3357,37 @@ test('reviews: incomplete evidence nodes fail closed rather than SQL-null accept
     )
   }
 })
+
+test('reviews: resolving an authorized calendar conflict does not falsely imply an invitation', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration(),
+    x = await projectStart(108, r)
+  x.s = await finishMission(x.c, x.s)
+  const initial = r.bundle.tools.routes.find((z) => z.owner === 'colleague-a')
+  await travelDo(x, 'propose_meeting', {
+    start: initial.slot,
+    end: new Date(Date.parse(initial.slot) + 1800000).toISOString(),
+  })
+  const response = await command(x.c, x.s, 'submit')
+  assert.equal(response.error, 'new_information')
+  x.s = response.session
+  const route = r.bundle.tools.routes.find((z) => z.owner === 'executive')
+  await travelDo(x, 'correct_meeting', {
+    plan_id: x.s.tools.plans[0].id,
+    start: route.slot,
+    end: new Date(Date.parse(route.slot) + 1800000).toISOString(),
+  })
+  const plan_id = x.s.tools.plans[0].id
+  await travelDo(x, 'request_change', { plan_id, owner: route.owner })
+  await travelDo(x, 'move_executive_event', { plan_id })
+  x.s = await finishMission(x.c, x.s)
+  const inspect = (mode) =>
+    value(
+      admin,
+      'select assessment_private.v3_review_observation_v1($1,2,$2) result',
+      [x.s.attempt_id, { op: 'calendar', mode }],
+    )
+  assert.equal((await inspect('resolved')).met, true)
+  assert.equal((await inspect('authorized')).met, true)
+  assert.equal((await inspect('invited')).met, false)
+})

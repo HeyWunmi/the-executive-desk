@@ -40,7 +40,7 @@ begin
  elsif n->>'op'='unsupported' then return jsonb_typeof(n->'reason')='string';
  elsif n->>'op'='event' then
   return n->>'kind' in ('send_message','stakeholder_response','share_document','relay_expense') and jsonb_typeof(n->'match')='object' and not exists(select 1 from jsonb_object_keys(n->'match') k where k not in ('recipient','intent','source','response_id','id','document','version','channel','certainty'));
- elsif n->>'op'='calendar' then return n->>'mode' in ('proposed','resolved','consent','authorized','changed','investigated');
+ elsif n->>'op'='calendar' then return n->>'mode' in ('proposed','resolved','consent','authorized','changed','investigated','invited');
  elsif n->>'op'='travel' then return n->>'mode' in ('viable','leg','base_cost','requested','authorized','replaced','compared','compared_after');
  end if;return false;
 end $$;
@@ -98,6 +98,8 @@ begin
     select coalesce(jsonb_agg(e.sequence),'[]') into refs from assessment_private.v3_evidence e where e.attempt_id=a and e.mission=mi and e.sequence<=cut.sequence and e.target=target_plan->>'id' and e.kind in ('propose_meeting','correct_meeting') and e.outcome in ('accepted','corrected');
    elsif n->>'mode'='consent' then
     select coalesce(jsonb_agg(e.sequence),'[]') into refs from assessment_private.v3_evidence e where e.attempt_id=a and e.mission=mi and e.sequence<=cut.sequence and e.target=target_plan->>'id' and e.kind='request_change' and e.outcome='accepted' and target_plan->>'approval' not in ('Not requested','Refused — check another option');
+   elsif n->>'mode' in ('resolved','authorized') and target_plan->>'approval' in ('Approved change completed','Colleague confirmed their own change') and assessment_private.v3_calendar_valid(assessment_private.v3_tool_config(a),(select coalesce(jsonb_agg(z),'[]') from jsonb_array_elements(w->'calendar') z where z->>'plan_id' is distinct from target_plan->>'id'),(target_plan->>'start')::timestamptz,(target_plan->>'end')::timestamptz) then
+    select coalesce(jsonb_agg(e.sequence),'[]') into refs from assessment_private.v3_evidence e where e.attempt_id=a and e.mission=mi and e.sequence<=cut.sequence and e.target=target_plan->>'id' and e.kind in ('request_change','move_executive_event') and e.outcome='accepted';
    elsif target_plan->>'status' in ('confirmed','escalated') and (n->>'mode'<>'authorized' or target_plan->>'approval' not in ('Not requested','Refused — check another option')) then
     select coalesce(jsonb_agg(e.sequence),'[]') into refs from assessment_private.v3_evidence e where e.attempt_id=a and e.mission=mi and e.sequence<=cut.sequence and e.target=target_plan->>'id' and e.kind in ('invite','request_fallback') and e.outcome='accepted' and (n->>'mode'<>'changed' or exists(select 1 from assessment_private.v3_evidence ev where ev.attempt_id=a and ev.mission=mi and ev.kind='unexpected_event' and ev.sequence<e.sequence));
    end if;
