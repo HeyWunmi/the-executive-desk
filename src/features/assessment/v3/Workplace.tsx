@@ -138,16 +138,23 @@ export function WorkplaceShell() {
                   Continue to Mission {s.mission + 1}
                 </button>
               ) : (
-                <p>
-                  {(s.tools.max_mission ?? 2) === 5
-                    ? 'All five missions are submitted and saved.'
-                    : (s.tools.max_mission ?? 2) === 2
-                      ? 'Your first two missions are submitted and saved. Missions 3–5'
-                      : 'Your first four missions are submitted and saved. Mission 5'}
-                  {(s.tools.max_mission ?? 2) < 5 &&
-                    ' unavailable in this milestone.'}{' '}
-                  No final grade has been issued.
-                </p>
+                <div>
+                  <p>
+                    {(s.tools.max_mission ?? 2) === 5
+                      ? 'All five missions are submitted and saved.'
+                      : (s.tools.max_mission ?? 2) === 2
+                        ? 'Your first two missions are submitted and saved. Missions 3–5'
+                        : 'Your first four missions are submitted and saved. Mission 5'}
+                    {(s.tools.max_mission ?? 2) < 5 &&
+                      ' unavailable in this milestone.'}{' '}
+                    No pass or certificate has been issued.
+                  </p>
+                  {s.tools.max_mission === 5 && (
+                    <Link className="button primary" to="/workspace/results">
+                      View performance reviews
+                    </Link>
+                  )}
+                </div>
               )
             ) : confirm ? (
               <div>
