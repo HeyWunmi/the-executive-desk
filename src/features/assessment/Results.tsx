@@ -1,3 +1,4 @@
+import { V3Reviews } from './v3/Reviews'
 import { useEffect, useState } from 'react'
 import { results, type Result } from './api'
 const skillNames: Record<string, string> = {
@@ -117,10 +118,11 @@ export function Results() {
   return (
     <section>
       <h1>Your assessment results</h1>
+      <V3Reviews />
       {loading && <p role="status">Loading results…</p>}
       {error && <p role="alert">{error}</p>}
       {!loading && !error && !data.length && (
-        <p>No full-assessment attempts yet.</p>
+        <p>No earlier-version full-assessment results.</p>
       )}
       {data.map((a) => (
         <article key={a.id}>

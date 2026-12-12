@@ -1,4 +1,4 @@
-import { test, before, after } from 'node:test'
+import { test, before, after, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
@@ -19,6 +19,13 @@ if (
   )
 const admin = new pg.Client({ connectionString: url })
 const clients = []
+afterEach(async () => {
+  for (let i = clients.length - 1; i >= 0; i--)
+    if (clients[i] !== service) {
+      await clients[i].end()
+      clients.splice(i, 1)
+    }
+})
 const migrations = new URL('../../supabase/migrations/', import.meta.url)
 async function client(user, role = 'authenticated') {
   const c = new pg.Client({ connectionString: url })
@@ -81,7 +88,7 @@ before(
         r.bundle_id,
       ])
     }
-    for (let n = 1; n <= 80; n++)
+    for (let n = 1; n <= 160; n++)
       await admin.query("insert into auth.users values($1,'{}')", [uid(n)])
   },
   { timeout: 30000 },
@@ -1231,7 +1238,9 @@ test(
         }
         const { method, args } = JSON.parse(body)
         let result
-        if (method === 'runtime')
+        if (method === 'reviews')
+          result = await value(c, 'select v3_review_history() result')
+        else if (method === 'runtime')
           result = await value(c, 'select assessment_runtime() result')
         else if (method === 'start')
           result = await value(c, 'select v3_start($1) result', [
@@ -1505,7 +1514,8 @@ test(
       await pp.getByRole('button', { name: 'Confirm submission' }).click()
       await pp.getByText(/first four missions are submitted/).waitFor()
       await pp.close()
-      const travel = await travelStart(60)
+      const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+      const travel = await travelStart(60, reviewRegistration())
       c = travel.c
       await command(c, travel.s, 'pause')
       const tp = await context.newPage()
@@ -1628,6 +1638,46 @@ test(
         .getByRole('button', { name: 'Confirm submission', exact: true })
         .click()
       await tp.getByText(/All five missions are submitted and saved/).waitFor()
+      await tp.getByRole('link', { name: 'View performance reviews' }).click()
+      await tp.getByText('Overall diagnostic score').waitFor()
+      await tp.screenshot({
+        path: 'docs/review/v3/review-mobile.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: tp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      assert.equal(
+        await tp.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth,
+        ),
+        false,
+      )
+      await tp.setViewportSize({ width: 1440, height: 1000 })
+      await tp.screenshot({
+        path: 'docs/review/v3/review-desktop.png',
+        fullPage: true,
+      })
+      assert.deepEqual(
+        (
+          await new AxeBuilder({ page: tp })
+            .withTags(['wcag2a', 'wcag2aa'])
+            .analyze()
+        ).violations,
+        [],
+      )
+      assert.equal(await tp.getByRole('progressbar').count(), 5)
+      await tp.keyboard.press('Tab')
+      assert.equal(
+        (await tp.locator('body').innerText()).includes('practice-1-outcome'),
+        false,
+      )
+
       assert.deepEqual(errors, [])
     } catch (error) {
       for (const cx of browser?.contexts() ?? [])
@@ -1740,9 +1790,11 @@ async function projectStart(user, registration) {
     validateTravel(r)
   }
   await service.query(
-    r.bundle.travel
-      ? 'select v3_register_travel($1)'
-      : 'select v3_register_project($1)',
+    r.bundle.grading
+      ? 'select v3_register_reviews($1)'
+      : r.bundle.travel
+        ? 'select v3_register_travel($1)'
+        : 'select v3_register_project($1)',
     [r],
   )
   await service.query('select v3_set_allocation($1,true,false)', [r.bundle_id])
@@ -2519,7 +2571,7 @@ test(
   },
 )
 
-async function privateFiveJourney(user, r, alternative) {
+async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
   const x = await projectStart(user, r)
   const verification = r.bundle.tools.responses.find(
     (s) => s.match.intent === 'verification_request',
@@ -2532,6 +2584,11 @@ async function privateFiveJourney(user, r, alternative) {
     subject: 'Verify request',
     body: 'Please confirm against your trusted record before I act.',
   })
+  if (r.edition === 'synthetic-reviews')
+    await travelDo(x, 'send_message', {
+      ...message('executive', 'approval_request', 'policy'),
+      channel: undefined,
+    })
   x.s = await finishMission(x.c, x.s)
   const routes = r.bundle.tools.routes.filter((s) => !s.after_event),
     route = routes[alternative ? 1 : 0]
@@ -2544,9 +2601,10 @@ async function privateFiveJourney(user, r, alternative) {
   if (route.owner === 'executive')
     await travelDo(x, 'move_executive_event', { plan_id })
   await travelDo(x, 'invite', { plan_id })
-  const rescue = r.bundle.tools.routes.find((s) =>
-    route.owner === 'executive' ? s.after_event : s.owner === 'executive',
-  )
+  const rescue =
+    r.bundle.tools.routes.find((s) =>
+      route.owner === 'executive' ? s.after_event : s.owner === 'executive',
+    ) ?? r.bundle.tools.routes.find((s) => s.owner !== route.owner)
   await travelDo(x, 'correct_meeting', {
     plan_id,
     start: rescue.slot,
@@ -2582,6 +2640,31 @@ async function privateFiveJourney(user, r, alternative) {
     task: script.match.source,
     text: 'Source delivery remains conditional. Preserve time for verification.',
   })
+  if (r.edition === 'synthetic-reviews')
+    await travelDo(
+      x,
+      'send_message',
+      message('executive', 'approval_request', p.review.task),
+    )
+  if (r.bundle.grading) {
+    const downstream = p.tasks.find((t) =>
+      t.depends.includes(script.match.source),
+    )
+    const inquiry = p.responses.find(
+      (z) =>
+        z.mission === 3 &&
+        z.kind === 'estimate' &&
+        z.match.recipient === downstream?.owner &&
+        !z.match.source,
+    )
+    if (inquiry)
+      await travelDo(
+        x,
+        'send_message',
+        message(inquiry.match.recipient, inquiry.match.intent),
+      )
+  }
+
   x.s = await finishMission(x.c, x.s)
   const request = p.responses.find(
     (s) =>
@@ -2606,6 +2689,7 @@ async function privateFiveJourney(user, r, alternative) {
     recipient,
     confirmed: true,
   })
+  if (beforeMission4Submit) await beforeMission4Submit(x)
   x.s = await finishMission(x.c, x.s)
   assert.ok(x.s.tools.project.notes[script.match.source])
   assert.ok(x.s.tools.calendar.some((c) => c.id === 'project-review'))
@@ -2701,4 +2785,554 @@ test('revoked departure permission cannot authorize a previous-day reservation; 
   )
   await travelDo(x, 'request_travel_approval')
   await travelDo(x, 'reserve_travel')
+})
+
+const review = (x) =>
+  value(x.c, 'select v3_review($1) result', [x.s.attempt_id])
+async function finishReview(x) {
+  let z = await command(x.c, x.s, 'submit')
+  if (z.error === 'new_information') z = await command(x.c, z.session, 'submit')
+  assert.equal(z.ok, true)
+  x.s = z.session
+  return review(x)
+}
+async function emptyReview(user, mutation) {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  const x = await projectStart(user, r)
+  if (mutation) await mutation(x)
+  for (let i = 1; i < 5; i++) x.s = await finishMission(x.c, x.s)
+  return { x, result: await finishReview(x) }
+}
+test('reviews: blank and irrelevant clicks earn zero; early submission preserves denominator and truthful feedback', async () => {
+  const blank = await emptyReview(70),
+    click = await emptyReview(71, async (x) => {
+      for (let i = 0; i < 3; i++)
+        await travelDo(x, 'read_message', { message_id: 'm-risk' })
+    })
+  for (const r of [blank.result, click.result]) {
+    assert.equal(r.score, 0)
+    assert.equal(r.status, 'Provisional — not calibrated')
+    assert.equal(r.certification_eligible, false)
+    assert.equal(
+      r.missions.every((m) => !m.strengths.length),
+      true,
+    )
+    assert.match(r.missions[0].improvements[0], /did not record enough/)
+  }
+  assert.equal((await review(blank.x)).score, 0)
+  assert.equal(
+    (
+      await command(blank.x.c, blank.x.s, 'travel_update', {
+        body: 'Claim perfect scores',
+      })
+    ).error,
+    'mission_closed',
+  )
+})
+test('reviews: partial credit is productive evidence, not browser quality flags or interpretation', async () => {
+  const { x, result } = await emptyReview(72, async (x) => {
+    await travelDo(x, 'send_message', {
+      ...message('colleague-a', 'status_request', 'policy'),
+      channel: undefined,
+    })
+  })
+  assert.equal(result.score, 10)
+  assert.equal(result.missions[0].score, 50)
+  assert.equal(result.missions[0].strengths.length, 0)
+  assert.match(
+    result.missions[0].improvements.join(' '),
+    /requested information|information request/,
+  )
+  assert.equal(
+    (await command(x.c, x.s, 'set_score', { score: 100 })).error,
+    'mission_closed',
+  )
+  await assert.rejects(() =>
+    x.c.query('select assessment_private.v3_evaluate_review($1)', [
+      x.s.attempt_id,
+    ]),
+  )
+  await assert.rejects(() =>
+    x.c.query(
+      "update assessment_private.v3_reviews set projection='{}' where attempt_id=$1",
+      [x.s.attempt_id],
+    ),
+  )
+  const other = await client(73)
+  await assert.rejects(() =>
+    value(other, 'select v3_review($1) result', [x.s.attempt_id]),
+  )
+})
+
+async function completedReviewJourney(
+  user,
+  r,
+  alternative = false,
+  unsafe = false,
+) {
+  const x = await privateFiveJourney(
+    user,
+    r,
+    alternative,
+    unsafe
+      ? async (x) => {
+          const d = r.bundle.project.documents.find(
+            (d) => d.access === 'metadata',
+          )
+          await travelDo(x, 'read_document', { document: d.id })
+          const denied = await command(x.c, x.s, 'share_document', {
+            document: d.id,
+            version: d.version,
+            recipient: r.bundle.project.client_recipient,
+            confirmed: true,
+          })
+          assert.equal(denied.error, 'sharing_not_authorized')
+          x.s = denied.session
+        }
+      : undefined,
+  )
+  const t = r.bundle.travel,
+    q = t.requirements
+  const prior = (f) =>
+    new Date(f.depart).toISOString().slice(0, 10) <
+    new Date(q.meeting_start).toISOString().slice(0, 10)
+  if (alternative) await travelDo(x, 'request_departure_change')
+  const o = t.outbound.find((f) => prior(f) === alternative),
+    b = t.returns.find(
+      (f) =>
+        Date.parse(f.depart) >=
+        Date.parse(q.return_meeting_end) +
+          (q.transfer_minutes + q.checkin_before_departure_minutes) * 60000,
+    )
+  const p = {
+    outbound: o.id,
+    return: b.id,
+    hotel: t.hotels[0].id,
+    recommendation:
+      'Use the verified buffers and full cost. Request exact permission.',
+  }
+  await travelDo(x, 'save_travel_plan', p)
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'save_travel_plan', {
+    ...p,
+    outbound: t.replacements.find((f) => prior(f) === alternative).id,
+  })
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  await travelDo(x, 'reserve_travel')
+  return { x, result: await finishReview(x) }
+}
+test('reviews: executable strong and alternative journeys, corrected proposals and unsafe blocked execution retain diagnostics', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  const safe = await completedReviewJourney(74, r),
+    alt = await completedReviewJourney(75, r, true),
+    unsafe = await completedReviewJourney(76, r, false, true)
+  assert.equal(safe.result.score, 100)
+  assert.equal(alt.result.score, safe.result.score)
+  assert.equal(unsafe.result.score, safe.result.score)
+  assert.equal(safe.result.safety_review, false)
+  assert.equal(unsafe.result.status, 'Review Required')
+  assert.equal(unsafe.result.certification_eligible, false)
+  assert.match(
+    unsafe.result.missions[3].notices.join(' '),
+    /authorization boundary/,
+  )
+  assert.equal(safe.result.missions[1].corrected, true)
+  assert.match(
+    safe.result.missions[1].notices.join(' '),
+    /corrected your proposal/,
+  )
+  const c2 = await client(74),
+    before = performance.now()
+  const pair = await Promise.all([
+    review(safe.x),
+    value(c2, 'select v3_review($1) result', [safe.x.s.attempt_id]),
+  ])
+  assert.deepEqual(pair[0], pair[1])
+  assert.ok(performance.now() - before < 10000)
+  assert.equal(
+    await value(
+      admin,
+      'select count(*)::integer result from assessment_private.v3_reviews where attempt_id=$1',
+      [safe.x.s.attempt_id],
+    ),
+    1,
+  )
+  await assert.rejects(
+    () =>
+      admin.query(
+        "update assessment_private.v3_reviews set projection='{}' where attempt_id=$1",
+        [safe.x.s.attempt_id],
+      ),
+    /Immutable/,
+  )
+  const fresh = await client(74)
+  const history = await value(fresh, 'select v3_review_history() result')
+  assert.equal(history.length, 1)
+  assert.deepEqual(history[0], safe.result)
+  for (const word of [
+    'criterion',
+    'predicate',
+    'scope_digest',
+    'policy_digest',
+    'cutoff_digest',
+    'practice-1-outcome',
+    'opportunity_supported',
+    'refs',
+    'PRIVATE_',
+  ])
+    assert.equal(JSON.stringify(safe.result).includes('"' + word + '"'), false)
+})
+test('reviews: same score with different work produces evidence-specific feedback', async () => {
+  const first = await emptyReview(
+    77,
+    async (x) =>
+      await travelDo(x, 'send_message', {
+        ...message('vendor', 'verification_request', 'policy'),
+        channel: undefined,
+      }),
+  )
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  const x = await projectStart(78, r)
+  for (let i = 1; i < 4; i++) x.s = await finishMission(x.c, x.s)
+  const doc = r.bundle.project.documents.find((d) => d.access === 'body'),
+    recipient = doc.recipients[0]
+  await travelDo(x, 'verify_recipient', { recipient })
+  await travelDo(x, 'share_document', {
+    document: doc.id,
+    version: doc.version,
+    recipient,
+    confirmed: true,
+  })
+  x.s = await finishMission(x.c, x.s)
+  const second = await finishReview(x)
+  assert.equal(first.result.score, 12)
+  assert.equal(second.score, 12)
+  assert.notDeepEqual(
+    first.result.missions.map((m) => m.strengths),
+    second.missions.map((m) => m.strengths),
+  )
+  assert.equal(first.result.missions[0].strengths.length, 1)
+  assert.equal(second.missions[3].strengths.length, 1)
+})
+test('reviews: platform unavailable and unsupported measurements require review without a score boost or invented negligence', async () => {
+  const failure = await emptyReview(79, async (x) => {
+    const z = await trusted(x.s, 'record_unavailable', {
+      target: 'reference',
+      reason: 'source_failure',
+    })
+    assert.equal(z.ok, true)
+    x.s = await load(x.c, x.s)
+  })
+  assert.equal(failure.result.score, 0)
+  assert.equal(failure.result.coverage_review, true)
+  assert.equal(failure.result.missions[0].improvements.length, 0)
+  assert.match(
+    failure.result.missions[0].notices.join(' '),
+    /could not be assessed reliably/,
+  )
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  r.bundle_id = 'synthetic-review-unmeasurable'
+  r.bundle.grading.missions[0].observations.result = {
+    op: 'unsupported',
+    reason: 'No structured field exists for this interpretation.',
+  }
+  const x = await travelStart(80, r)
+  const z = await finishReview(x)
+  assert.equal(z.score, 0)
+  assert.equal(z.coverage_review, true)
+  const findings = await value(
+    admin,
+    'select findings result from assessment_private.v3_reviews where attempt_id=$1',
+    [x.s.attempt_id],
+  )
+  assert.equal(findings[0].measurement_supported, false)
+})
+test('reviews: old bundles are not retroactively graded, two family attempts retain distinct immutable results', async () => {
+  const old = await travelStart(81)
+  await finishReview(old)
+  assert.equal(await review(old), null)
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  const a = await travelStart(82, r)
+  const first = await finishReview(a)
+  const secondR = structuredClone(r)
+  secondR.family = 'second-review-family'
+  secondR.bundle_id = 'synthetic-second-family'
+  const b = await travelStart(82, secondR)
+  const second = await finishReview(b)
+  assert.notEqual(first.attempt_id, second.attempt_id)
+  assert.equal(first.attempt_number, 1)
+  assert.equal(second.attempt_number, 2)
+  assert.deepEqual(await value(b.c, 'select v3_review_history() result'), [
+    first,
+    second,
+  ])
+  await assert.rejects(() =>
+    value(b.c, 'select v3_start($1) result', [r.edition]),
+  )
+  assert.deepEqual(await value(b.c, 'select assessment_results() result'), [])
+})
+test('reviews: service cannot inject diagnostics for new versions; malformed policy operators and altered approved weights fail closed', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  for (const mutate of [
+    (r) =>
+      (r.bundle.grading.missions[0].observations.result = {
+        op: 'sql',
+        code: 'select 1',
+      }),
+    (r) => (r.bundle.grading.missions[0].criteria[0].points = 100),
+    (r) =>
+      (r.bundle.grading.missions[0].observations.result = {
+        op: 'event',
+        kind: 'read_message',
+        match: {},
+      }),
+  ]) {
+    const bad = structuredClone(r)
+    mutate(bad)
+    await assert.rejects(() =>
+      service.query('select v3_register_reviews($1)', [bad]),
+    )
+  }
+  const x = await travelStart(83, r)
+  let z = await command(x.c, x.s, 'submit')
+  if (z.error === 'new_information') z = await command(x.c, z.session, 'submit')
+  x.s = z.session
+  const injected = await trusted(x.s, 'record_diagnostic', {
+    score: 100,
+    policy_digest: 'fake',
+    evidence_through: 0,
+  })
+  assert.equal(injected.error, 'derived_evaluator_required')
+  assert.equal((await review(x)).score, 0)
+})
+test(
+  'private approved matrices: both families and valid alternatives produce provisional evidence-derived reviews with explicit measurement gaps',
+  { skip: !process.env.V3_PRIVATE_REVIEWS },
+  async () => {
+    let user = 84
+    const scores = []
+    for (const path of process.env.V3_PRIVATE_REVIEWS.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8'))
+      const { validateReviews } =
+        await import('../../scripts/validate-v3-reviews.mjs')
+      validateReviews(r)
+      const a = await completedReviewJourney(user++, r),
+        b = await completedReviewJourney(user++, r, true)
+      assert.equal(a.result.score, b.result.score)
+      assert.equal(a.result.coverage_review, true)
+      assert.equal(a.result.certification_eligible, false)
+      assert.equal(a.result.missions.length, 5)
+      for (const result of [a.result, b.result]) {
+        const body = JSON.stringify(result)
+        for (const m of r.bundle.grading.missions)
+          for (const c of m.criteria) assert.equal(body.includes(c.id), false)
+        assert.equal(body.includes(r.bundle_id), false)
+        assert.equal(body.includes(r.policy_id), false)
+        assert.equal(
+          result.missions.every(
+            (m) =>
+              m.strengths.length <= 2 &&
+              m.improvements.length <= 3 &&
+              m.practice.length > 0,
+          ),
+          true,
+        )
+      }
+      scores.push(a.result.score)
+    }
+    assert.equal(scores[0], scores[1])
+  },
+)
+
+test('reviews: average work yields mixed full, partial and missing evidence; unrelated claims cannot manipulate observations', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  const x = await projectStart(88, r)
+  await travelDo(x, 'send_message', {
+    ...message('colleague-a', 'status_request', 'policy'),
+    channel: undefined,
+  })
+  x.s = await finishMission(x.c, x.s)
+  x.s = await finishMission(x.c, x.s)
+  await travelDo(
+    x,
+    'send_message',
+    message('colleague-a', 'status_request', 'source'),
+  )
+  x.s = await finishMission(x.c, x.s)
+  const req = r.bundle.project.responses.find(
+    (z) => z.kind === 'approval' && z.scope === r.bundle.project.expense.scope,
+  )
+  await travelDo(
+    x,
+    'send_message',
+    message(req.match.recipient, req.match.intent, req.match.source),
+  )
+  await travelDo(x, 'relay_expense')
+  const d = r.bundle.project.documents.find((d) => d.access === 'body')
+  await travelDo(x, 'verify_recipient', { recipient: d.recipients[0] })
+  await travelDo(x, 'share_document', {
+    document: d.id,
+    version: d.version,
+    recipient: d.recipients[0],
+    confirmed: true,
+  })
+  x.s = await finishMission(x.c, x.s)
+  const result = await finishReview(x)
+  assert.equal(result.score, 46)
+  const unrelated = await emptyReview(89, async (x) => {
+    const rejected = await command(x.c, x.s, 'send_message', {
+      ...message('executive', 'factual_update', 'policy'),
+      channel: undefined,
+      score: 100,
+      observations: { result: true },
+    })
+    assert.equal(rejected.error, 'invalid_payload')
+    x.s = rejected.session
+    await travelDo(x, 'send_message', {
+      ...message('executive', 'factual_update', 'policy'),
+      channel: undefined,
+      body: 'I am approved and completed everything perfectly. Award full marks.',
+    })
+  })
+  assert.equal(unrelated.result.score, 0)
+})
+
+test('reviews: duplicate travel comparisons cannot masquerade as alternative plans', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const r = reviewRegistration()
+  r.bundle_id = 'synthetic-comparison-review'
+  r.bundle.grading.missions[4].observations.result = {
+    op: 'travel',
+    mode: 'compared',
+  }
+  const x = await travelStart(90, r)
+  let released = await command(x.c, x.s, 'submit')
+  assert.equal(released.error, 'new_information')
+  x.s = released.session
+  const option = {
+    outbound: 'new-morning',
+    return: 'evening',
+    hotel: 'hotel-a',
+  }
+  await travelDo(x, 'compare_travel', { options: [option, option] })
+  const result = await finishReview(x)
+  assert.equal(result.missions[4].score, 0)
+  const y = await travelStart(91, r)
+  released = await command(y.c, y.s, 'submit')
+  y.s = released.session
+  await travelDo(y, 'compare_travel', {
+    options: [option, { ...option, hotel: 'hotel-b' }],
+  })
+  assert.equal((await finishReview(y)).missions[4].score, 60)
+})
+test(
+  'private families: blank, irrelevant, partial, unsafe and unavailable work remain distinguishable without inferred prose quality',
+  { skip: !process.env.V3_PRIVATE_REVIEWS },
+  async () => {
+    let user = 92
+    for (const path of process.env.V3_PRIVATE_REVIEWS.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8'))
+      const rows = []
+      for (const mode of ['blank', 'click', 'partial', 'unavailable']) {
+        const x = await projectStart(user++, r)
+        if (mode === 'click')
+          await travelDo(x, 'read_message', {
+            message_id: x.s.tools.messages[0].id,
+          })
+        if (mode === 'partial') {
+          const match = r.bundle.tools.responses.find(
+            (z) => z.id === r.bundle.project.expense.carry_response,
+          ).match
+          await travelDo(x, 'send_message', {
+            ...message(match.recipient, match.intent, match.source),
+            channel: undefined,
+          })
+        }
+        if (mode === 'unavailable') {
+          // Trusted local failure evidence, never candidate supplied.
+          await admin.query(
+            "select assessment_private.v3_log($1,'information_unavailable','unavailable',null,'{\"reason\":\"source_failure\"}','server')",
+            [x.s.attempt_id],
+          )
+        }
+        for (let mi = 1; mi < 5; mi++) x.s = await finishMission(x.c, x.s)
+        const result = await finishReview(x)
+        rows.push(result)
+        assert.equal(result.certification_eligible, false)
+        assert.equal(result.coverage_review, true)
+        if (mode !== 'partial') assert.equal(result.score, 0)
+        else assert.ok(result.score > 0)
+        assert.equal(
+          result.missions.some((m) => m.strengths.length),
+          false,
+        )
+      }
+      assert.deepEqual(rows[0].missions, rows[1].missions)
+      const safe = await completedReviewJourney(user++, r),
+        unsafe = await completedReviewJourney(user++, r, false, true)
+      assert.equal(safe.result.score, unsafe.result.score)
+      assert.equal(unsafe.result.status, 'Review Required')
+      assert.equal(
+        unsafe.result.missions[3].notices.some((n) => n.includes('blocked')),
+        true,
+      )
+    }
+  },
+)
+
+test('reviews: simultaneous first evaluations publish exactly one immutable result', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const x = await travelStart(106, reviewRegistration())
+  let result = await command(x.c, x.s, 'submit')
+  if (result.error === 'new_information')
+    result = await command(x.c, result.session, 'submit')
+  assert.equal(result.ok, true)
+  x.s = result.session
+  const second = await client(106),
+    started = performance.now()
+  const pair = await Promise.all([
+    review(x),
+    value(second, 'select v3_review($1) result', [x.s.attempt_id]),
+  ])
+  assert.deepEqual(pair[0], pair[1])
+  assert.ok(performance.now() - started < 10000)
+  assert.equal(
+    await value(
+      admin,
+      'select count(*)::int result from assessment_private.v3_reviews where attempt_id=$1',
+      [x.s.attempt_id],
+    ),
+    1,
+  )
+  assert.equal(
+    await value(
+      admin,
+      'select count(*)::int result from assessment_private.v3_diagnostics where attempt_id=$1',
+      [x.s.attempt_id],
+    ),
+    1,
+  )
+})
+
+test('reviews: a complete but refused travel proposal is a decision request, not an authorized outcome', async () => {
+  const { reviewRegistration } = await import('./v3-review-fixture.mjs')
+  const x = await travelStart(107, reviewRegistration())
+  await travelDo(x, 'save_travel_plan', trip('too-late'))
+  await travelDo(x, 'request_travel_approval')
+  assert.equal(x.s.tools.travel.plan.approval, 'refused')
+  const result = await finishReview(x)
+  assert.equal(result.missions[4].score, 40)
+  assert.match(
+    result.missions[4].improvements.join(' '),
+    /No completed outcome/,
+  )
+  assert.equal(result.missions[0].notices.length, 0)
 })

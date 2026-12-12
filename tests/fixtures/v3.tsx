@@ -1,3 +1,4 @@
+import { V3Reviews } from '../../src/features/assessment/v3/Reviews'
 import { TravelDesk } from '../../src/features/assessment/v3/Travel'
 import {
   ProjectBoard,
@@ -30,6 +31,7 @@ async function rpc(method: string, args: unknown[] = []) {
   if (!r.ok) throw new Error('Test connection unavailable')
   return r.json()
 }
+const reviews = () => rpc('reviews')
 const api: V3Transport = {
   runtime: () => rpc('runtime'),
   start: () => rpc('start'),
@@ -41,6 +43,15 @@ createRoot(document.getElementById('root')!).render(
     <MemoryRouter initialEntries={['/workspace/v3/inbox']}>
       <SessionProvider api={api} identity="synthetic-browser">
         <Routes>
+          <Route
+            path="/workspace/results"
+            element={
+              <main>
+                <h1>Your performance reviews</h1>
+                <V3Reviews load={reviews} />
+              </main>
+            }
+          />
           <Route path="/workspace/v3" element={<WorkplaceShell />}>
             <Route path="inbox" element={<Inbox />} />
             <Route path="calendar" element={<Calendar />} />
