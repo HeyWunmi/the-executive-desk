@@ -107,14 +107,9 @@ export function App() {
                 }
               />
             ))}
-            <Route
-              path="results"
-              element={
-                <RuntimeBoundary>
-                  <Results />
-                </RuntimeBoundary>
-              }
-            />
+            {/* Results aggregates retained legacy and V3 histories; it must not
+                redirect to the latest attempt's workplace runtime. */}
+            <Route path="results" element={<Results />} />
             <Route
               path="inbox"
               element={

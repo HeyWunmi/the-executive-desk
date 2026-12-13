@@ -1,0 +1,9 @@
+{
+  "staging_ref": "OWNER_MUST_CONFIRM",
+  "staging_origin": "https://OWNER-MUST-CONFIRM.invalid",
+  "production_refs": ["swvmiyztuxjfhdhbunts"],
+  "production_origins": [],
+  "owner_confirmed_distinct": false,
+  "allow_test_profile_write": false,
+  "test_identities": []
+}

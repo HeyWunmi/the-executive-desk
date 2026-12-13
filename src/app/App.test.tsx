@@ -27,6 +27,7 @@ describe('public and protected routes', () => {
   it.each([
     '/workspace',
     '/workspace/profile',
+    '/workspace/results',
     '/workspace/missions/1',
     '/workspace/inbox',
   ])('blocks anonymous access to %s', (path) => {

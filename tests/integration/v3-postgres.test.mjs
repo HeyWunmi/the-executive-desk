@@ -3925,3 +3925,18 @@ test('structured messages enforce source recipient scopes without treating a sav
   assert.equal(denied.session.tools.sent.length, 0)
   assert.equal(denied.session.tools.records.saved[0].type, 'attention')
 })
+
+test('stacked release audit: private catalogs and renamed handlers stay inaccessible', async () => {
+  const unsafeFunctions = await admin.query(`select n.nspname,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where (n.nspname='assessment_private' or (n.nspname='public' and p.proname like 'v3_pre_%'))
+    and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE'))`)
+  assert.deepEqual(unsafeFunctions.rows, [])
+  const unsafeTables = await admin.query(`select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='assessment_private' and c.relkind in ('r','p') and
+    (not c.relrowsecurity or has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE'))`)
+  assert.deepEqual(unsafeTables.rows, [])
+  const unsafePaths = await admin.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+    where n.nspname in ('public','assessment_private') and p.prosecdef
+    and not coalesce(p.proconfig @> array['search_path=""'],false)`)
+  assert.deepEqual(unsafePaths.rows, [])
+})
