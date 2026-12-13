@@ -1,0 +1,89 @@
+{
+  "applied_inventory": "unverified",
+  "migrations": [
+    {
+      "version": "202612020001",
+      "file": "supabase/migrations/202612020001_auth_foundation.sql",
+      "sha256": "1781eb6f5bc742cce8194adce015f8e0f0baf2412181b8eb7f4f5771187e653c",
+      "depends_on": null,
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612040001",
+      "file": "supabase/migrations/202612040001_assessment_engine.sql",
+      "sha256": "0853f6959f083f08870763a61dbab6c231203edaaf793714bb4abc553225ad55",
+      "depends_on": "202612020001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612070001",
+      "file": "supabase/migrations/202612070001_five_mission_rules.sql",
+      "sha256": "68358709e85d92da91bec08cfb2477c7679386cb3ffb4d256cd55d4215183f29",
+      "depends_on": "202612040001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612080001",
+      "file": "supabase/migrations/202612080001_beginner_feedback.sql",
+      "sha256": "acedd0a14a184e50fbfb7dc85b4fb96f778367b79be19669e6898cf124d347ee",
+      "depends_on": "202612070001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612090001",
+      "file": "supabase/migrations/202612090001_v3_registry.sql",
+      "sha256": "2e589c988f4bec3c9bbb7bf43beae6fdf6308c38e1e0fa7def1b48272897f6ec",
+      "depends_on": "202612080001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612090002",
+      "file": "supabase/migrations/202612090002_v3_sessions.sql",
+      "sha256": "55c85e6c3c1bf049021797dbf46bcfbfd6fda23f0197688976c2a28b6f43dea1",
+      "depends_on": "202612090001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612090003",
+      "file": "supabase/migrations/202612090003_v3_trusted_transitions.sql",
+      "sha256": "3a8a3637a9889587832d79ddb9cf37dc32b4ce9e733570b04bf45b0671b2ba40",
+      "depends_on": "202612090002",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612100001",
+      "file": "supabase/migrations/202612100001_v3_workplace.sql",
+      "sha256": "be57d80ba54706b6e0b4c657ccb680638e0be1fd8b4de41ee2c312edf04d6bbc",
+      "depends_on": "202612090003",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612110001",
+      "file": "supabase/migrations/202612110001_v3_project_communication.sql",
+      "sha256": "d0b7b83a90eaf1607f6a631f4443912573656b24ec582856f29a7db65c8ffc1f",
+      "depends_on": "202612100001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612120001",
+      "file": "supabase/migrations/202612120001_v3_travel.sql",
+      "sha256": "2f7168f573aea23727b3c6f081436811940805dafd836ad25ba286f60a7aa0d9",
+      "depends_on": "202612110001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612130001",
+      "file": "supabase/migrations/202612130001_v3_reviews.sql",
+      "sha256": "09021ffad39945dc33ee4c4cbba2ccda18d4e17fc55715bb7c89c16979350453",
+      "depends_on": "202612120001",
+      "status": "unknown — metadata unavailable"
+    },
+    {
+      "version": "202612140001",
+      "file": "supabase/migrations/202612140001_v3_evidence.sql",
+      "sha256": "41f24f3438d6b2583b9f77de16f5c1672bab2fd64a7c8fa575e3e1c0d1c79e6a",
+      "depends_on": "202612130001",
+      "status": "unknown — metadata unavailable"
+    }
+  ]
+}

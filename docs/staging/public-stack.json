@@ -1,0 +1,65 @@
+[
+  {
+    "baseRefName": "main",
+    "headRefName": "feat/rule-based-five-missions",
+    "headRefOid": "bc1f37c229f7b1bf7f063ddfc3eac3bbce48f805",
+    "isDraft": false,
+    "number": 6,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/rule-based-five-missions",
+    "headRefName": "feat/v3-backend-foundation",
+    "headRefOid": "b4adeb78e18df0e3fe7b69674a000b878b459937",
+    "isDraft": true,
+    "number": 7,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/v3-backend-foundation",
+    "headRefName": "feat/v3-inbox-calendar",
+    "headRefOid": "735dc69d9bc8eda0cae55c3c5cf30e5c88615314",
+    "isDraft": true,
+    "number": 8,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/v3-inbox-calendar",
+    "headRefName": "feat/v3-project-communication",
+    "headRefOid": "662683f778602a7003a59b02b3342b880ccd2e7e",
+    "isDraft": true,
+    "number": 9,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/v3-project-communication",
+    "headRefName": "feat/v3-travel-desk",
+    "headRefOid": "040273c4967937abd27a2c3eca1aeb8448f50dc8",
+    "isDraft": true,
+    "number": 10,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/v3-travel-desk",
+    "headRefName": "feat/v3-grading-reviews",
+    "headRefOid": "6da880e247bc6e1fe62b3ffa81cd2f6277145918",
+    "isDraft": true,
+    "number": 11,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  },
+  {
+    "baseRefName": "feat/v3-grading-reviews",
+    "headRefName": "feat/v3-evidence-coverage",
+    "headRefOid": "211163c8a78b4525feeacdcc80f9acb6a96f4b2e",
+    "isDraft": true,
+    "number": 12,
+    "state": "OPEN",
+    "contained_in_reviewed_head": true
+  }
+]

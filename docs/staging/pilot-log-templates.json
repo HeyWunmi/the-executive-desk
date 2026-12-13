@@ -1,0 +1,8 @@
+{
+  "participant": ["alias", "consent_reference", "training_background", "family", "order", "device", "accessibility_needs", "orientation_minutes", "attempt_not_created_during_orientation"],
+  "mission": ["alias", "mission", "start_utc", "end_utc", "server_active_start", "server_active_end", "pause_minutes", "assistance_minutes", "completed", "evidence_reference"],
+  "issue": ["issue_id", "alias", "mission", "task", "observed_behavior", "participant_words", "expected_control_behavior", "severity", "assistance", "saved_state", "retry_outcome", "private_evidence_reference", "follow_up_owner"],
+  "debrief": ["alias", "feedback_understood", "feedback_supported_by_own_work", "actionable_advice", "confusing_feedback", "suggested_change"],
+  "severity_definitions": {"blocker": "Cannot continue safely", "major": "Wrong action or lost work likely", "moderate": "Recoverable confusion or repeated effort", "minor": "Small friction without lost understanding"},
+  "handling": "Private completed logs only; no credentials, real client information or private answer keys. Blank template may be public."
+}

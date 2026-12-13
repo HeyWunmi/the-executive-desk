@@ -1,5 +1,7 @@
 # The Executive Desk
 
+> **V3 staging preparation:** Follow [Milestone 8](docs/staging/README.md) for current release gates. Historical migration/deploy examples below are not authorization to run them. No live V3 migration, import, allocation or certification is approved by this preparation.
+
 A workplace simulation and competency assessment platform for Virtual Assistants. Phase 2A adds Supabase email authentication, protected candidate routes, editable candidate profiles and a database foundation to the Phase 1 interface. Missions, timers, AI, grading and certificates are not implemented.
 
 ## Development
