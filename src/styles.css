@@ -2085,3 +2085,25 @@ input:focus-visible {
 .travel-desk h4 {
   overflow-wrap: anywhere;
 }
+
+.v3-work-records fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+}
+.v3-work-records dl > div {
+  margin: 1rem 0;
+}
+.v3-work-records dt {
+  font-weight: 600;
+}
+.v3-work-records dd {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+.v3-work-records button {
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+.v3-work-records li {
+  overflow-wrap: anywhere;
+}

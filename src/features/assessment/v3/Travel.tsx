@@ -435,7 +435,14 @@ export function TravelDesk() {
       </section>
       <section>
         <h3>4. Update Daniel</h3>
+        {c.data?.tools?.records && (
+          <p>
+            Use Travel update in Work notes below. Include the current itinerary
+            status, costs and what you will do next.
+          </p>
+        )}
         <form
+          hidden={!!c.data?.tools?.records}
           onSubmit={async (e) => {
             e.preventDefault()
             if (await c.run('travel_update', { body: update })) setUpdate('')

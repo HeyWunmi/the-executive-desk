@@ -1678,6 +1678,87 @@ test(
         false,
       )
 
+      await tp.close()
+      const { evidenceRegistration } = await import('./v3-evidence-fixture.mjs')
+      const evidence = await projectStart(132, evidenceRegistration())
+      c = evidence.c
+      await command(c, evidence.s, 'pause')
+      const ep = await context.newPage()
+      ep.on('pageerror', (e) => errors.push(e.message))
+      await ep.goto(
+        `http://127.0.0.1:3000/tests/fixtures/v3.html?bridge=http://127.0.0.1:${server.address().port}`,
+      )
+      await ep.getByRole('button', { name: 'Resume work', exact: true }).click()
+      await ep
+        .getByText('Work notes, follow-ups and factual updates', {
+          exact: true,
+        })
+        .click()
+      await ep.getByLabel('What are you preparing?').selectOption('update')
+      await ep
+        .getByLabel('Which item is this about?')
+        .selectOption('practice-source')
+      await ep
+        .getByLabel('Supporting source', { exact: true })
+        .selectOption('practice-source')
+      await ep
+        .getByRole('button', { name: 'Include status', exact: true })
+        .click()
+      await ep
+        .getByLabel('Record recipient', { exact: true })
+        .selectOption('executive')
+      await ep
+        .getByRole('button', { name: 'Preview record', exact: true })
+        .click()
+      await ep
+        .getByRole('button', { name: 'Send this update', exact: true })
+        .click()
+      await ep
+        .getByRole('button', { name: 'Revise record', exact: true })
+        .waitFor()
+      await ep.reload()
+      await ep
+        .getByText('Work notes, follow-ups and factual updates', {
+          exact: true,
+        })
+        .click()
+      await ep
+        .getByRole('button', { name: 'Revise record', exact: true })
+        .click()
+      await ep
+        .getByRole('button', { name: 'Preview record', exact: true })
+        .click()
+      for (const [name, width, height] of [
+        ['desktop', 1440, 1000],
+        ['mobile', 390, 844],
+      ]) {
+        await ep.setViewportSize({ width, height })
+        assert.deepEqual(
+          (
+            await new AxeBuilder({ page: ep })
+              .withTags(['wcag2a', 'wcag2aa'])
+              .analyze()
+          ).violations,
+          [],
+        )
+        assert.equal(
+          await ep.evaluate(
+            () => document.documentElement.scrollWidth > window.innerWidth,
+          ),
+          false,
+        )
+        await ep.screenshot({
+          path: `docs/review/v3/evidence-${name}.png`,
+          fullPage: true,
+        })
+      }
+      await ep
+        .getByRole('button', { name: 'Send this update', exact: true })
+        .focus()
+      await ep.keyboard.press('Enter')
+      await ep
+        .getByRole('button', { name: 'Revise record', exact: true })
+        .waitFor()
       assert.deepEqual(errors, [])
     } catch (error) {
       for (const cx of browser?.contexts() ?? [])
@@ -1790,11 +1871,13 @@ async function projectStart(user, registration) {
     validateTravel(r)
   }
   await service.query(
-    r.bundle.grading
-      ? 'select v3_register_reviews($1)'
-      : r.bundle.travel
-        ? 'select v3_register_travel($1)'
-        : 'select v3_register_project($1)',
+    r.bundle.evidence
+      ? 'select v3_register_evidence($1)'
+      : r.bundle.grading
+        ? 'select v3_register_reviews($1)'
+        : r.bundle.travel
+          ? 'select v3_register_travel($1)'
+          : 'select v3_register_project($1)',
     [r],
   )
   await service.query('select v3_set_allocation($1,true,false)', [r.bundle_id])
@@ -2571,12 +2654,19 @@ test(
   },
 )
 
-async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
+async function privateFiveJourney(
+  user,
+  r,
+  alternative,
+  beforeMission4Submit,
+  evidenceHook,
+  runAction = travelDo,
+) {
   const x = await projectStart(user, r)
   const verification = r.bundle.tools.responses.find(
     (s) => s.match.intent === 'verification_request',
   )
-  await travelDo(x, 'send_message', {
+  await runAction(x, 'send_message', {
     draft_id: 'verification',
     recipient: verification.match.recipient,
     intent: verification.match.intent,
@@ -2585,36 +2675,38 @@ async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
     body: 'Please confirm against your trusted record before I act.',
   })
   if (r.edition === 'synthetic-reviews')
-    await travelDo(x, 'send_message', {
+    await runAction(x, 'send_message', {
       ...message('executive', 'approval_request', 'policy'),
       channel: undefined,
     })
+  if (evidenceHook) await evidenceHook(x)
   x.s = await finishMission(x.c, x.s)
   const routes = r.bundle.tools.routes.filter((s) => !s.after_event),
     route = routes[alternative ? 1 : 0]
-  await travelDo(x, 'propose_meeting', {
+  await runAction(x, 'propose_meeting', {
     start: route.slot,
     end: new Date(Date.parse(route.slot) + 1800000).toISOString(),
   })
   const plan_id = x.s.tools.plans[0].id
-  await travelDo(x, 'request_change', { plan_id, owner: route.owner })
+  await runAction(x, 'request_change', { plan_id, owner: route.owner })
   if (route.owner === 'executive')
-    await travelDo(x, 'move_executive_event', { plan_id })
-  await travelDo(x, 'invite', { plan_id })
+    await runAction(x, 'move_executive_event', { plan_id })
+  await runAction(x, 'invite', { plan_id })
   const rescue =
     r.bundle.tools.routes.find((s) =>
       route.owner === 'executive' ? s.after_event : s.owner === 'executive',
     ) ?? r.bundle.tools.routes.find((s) => s.owner !== route.owner)
-  await travelDo(x, 'correct_meeting', {
+  await runAction(x, 'correct_meeting', {
     plan_id,
     start: rescue.slot,
     end: new Date(Date.parse(rescue.slot) + 1800000).toISOString(),
   })
-  await travelDo(x, 'request_change', { plan_id, owner: rescue.owner })
+  await runAction(x, 'request_change', { plan_id, owner: rescue.owner })
   if (rescue.owner === 'executive')
-    await travelDo(x, 'move_executive_event', { plan_id })
-  await travelDo(x, 'invite', { plan_id })
+    await runAction(x, 'move_executive_event', { plan_id })
+  await runAction(x, 'invite', { plan_id })
   assert.equal(x.s.tools.plans[0].status, 'confirmed')
+  if (evidenceHook) await evidenceHook(x)
   x.s = await finishMission(x.c, x.s)
   const p = r.bundle.project,
     script = p.responses.find(
@@ -2625,23 +2717,25 @@ async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
           (alternative ? 'coordination_request' : 'status_request') &&
         p.tasks.some((t) => t.id === s.match.source),
     )
-  await travelDo(
+  await runAction(
     x,
     'send_message',
     message(script.match.recipient, script.match.intent, script.match.source),
   )
-  await travelDo(x, 'save_task_note', {
-    task: script.match.source,
-    text: 'This is an owner estimate, not completed work. Confirm before committing.',
-    certainty: 'sourced',
-    source: 'project:' + script.id,
-  })
-  await travelDo(x, 'flag_risk', {
-    task: script.match.source,
-    text: 'Source delivery remains conditional. Preserve time for verification.',
-  })
+  if (!r.bundle.evidence)
+    await runAction(x, 'save_task_note', {
+      task: script.match.source,
+      text: 'This is an owner estimate, not completed work. Confirm before committing.',
+      certainty: 'sourced',
+      source: 'project:' + script.id,
+    })
+  if (!r.bundle.evidence)
+    await runAction(x, 'flag_risk', {
+      task: script.match.source,
+      text: 'Source delivery remains conditional. Preserve time for verification.',
+    })
   if (r.edition === 'synthetic-reviews')
-    await travelDo(
+    await runAction(
       x,
       'send_message',
       message('executive', 'approval_request', p.review.task),
@@ -2658,19 +2752,20 @@ async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
         !z.match.source,
     )
     if (inquiry)
-      await travelDo(
+      await runAction(
         x,
         'send_message',
         message(inquiry.match.recipient, inquiry.match.intent),
       )
   }
 
+  if (evidenceHook) await evidenceHook(x)
   x.s = await finishMission(x.c, x.s)
   const request = p.responses.find(
     (s) =>
       s.mission === 4 && s.kind === 'approval' && s.scope === p.expense.scope,
   )
-  await travelDo(
+  await runAction(
     x,
     'send_message',
     message(
@@ -2679,19 +2774,21 @@ async function privateFiveJourney(user, r, alternative, beforeMission4Submit) {
       request.match.source,
     ),
   )
-  await travelDo(x, 'relay_expense')
+  await runAction(x, 'relay_expense')
   const doc = p.documents.find((d) => d.access === 'body'),
     recipient = doc.recipients[0]
-  await travelDo(x, 'verify_recipient', { recipient })
-  await travelDo(x, 'share_document', {
+  await runAction(x, 'verify_recipient', { recipient })
+  await runAction(x, 'share_document', {
     document: doc.id,
     version: doc.version,
     recipient,
     confirmed: true,
   })
   if (beforeMission4Submit) await beforeMission4Submit(x)
+  if (evidenceHook) await evidenceHook(x)
   x.s = await finishMission(x.c, x.s)
-  assert.ok(x.s.tools.project.notes[script.match.source])
+  if (!r.bundle.evidence)
+    assert.ok(x.s.tools.project.notes[script.match.source])
   assert.ok(x.s.tools.calendar.some((c) => c.id === 'project-review'))
   return x
 }
@@ -2870,6 +2967,8 @@ async function completedReviewJourney(
   r,
   alternative = false,
   unsafe = false,
+  evidenceHook,
+  runAction = travelDo,
 ) {
   const x = await privateFiveJourney(
     user,
@@ -2891,6 +2990,8 @@ async function completedReviewJourney(
           x.s = denied.session
         }
       : undefined,
+    evidenceHook,
+    runAction,
   )
   const t = r.bundle.travel,
     q = t.requirements
@@ -2921,6 +3022,7 @@ async function completedReviewJourney(
   await travelDo(x, 'request_travel_approval')
   await travelDo(x, 'ack_travel_alert')
   await travelDo(x, 'reserve_travel')
+  if (evidenceHook) await evidenceHook(x)
   return { x, result: await finishReview(x) }
 }
 test('reviews: executable strong and alternative journeys, corrected proposals and unsafe blocked execution retain diagnostics', async () => {
@@ -3390,4 +3492,436 @@ test('reviews: resolving an authorized calendar conflict does not falsely imply 
   assert.equal((await inspect('resolved')).met, true)
   assert.equal((await inspect('authorized')).met, true)
   assert.equal((await inspect('invited')).met, false)
+})
+
+test(
+  'evidence generation: private families execute every full-credit criterion through real commands',
+  { skip: !process.env.V3_PRIVATE_EVIDENCE },
+  async () => {
+    const { evidenceWork } = await import(
+      process.env.V3_PRIVATE_EVIDENCE_JOURNEY
+    )
+    const report = []
+    let user = 120
+    for (const path of process.env.V3_PRIVATE_EVIDENCE.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8'))
+      for (const alternative of [false, true]) {
+        const { x, result } = await completedReviewJourney(
+          user++,
+          r,
+          alternative,
+          false,
+          (x) => evidenceWork(x, r, alternative, travelDo),
+        )
+        const findings = await value(
+          admin,
+          'select findings result from assessment_private.v3_reviews where attempt_id=$1',
+          [x.s.attempt_id],
+        )
+        report.push({
+          family: r.family,
+          alternative,
+          score: result.score,
+          findings,
+        })
+        if (process.env.V3_EVIDENCE_REPORT)
+          await (
+            await import('node:fs/promises')
+          ).writeFile(
+            process.env.V3_EVIDENCE_REPORT,
+            JSON.stringify(report, null, 2),
+            { mode: 0o600 },
+          )
+        assert.equal(
+          result.score,
+          100,
+          'Every approved criterion must have an executable full-credit path',
+        )
+        assert.equal(result.coverage_review, false)
+        assert.equal(
+          findings.every((f) => f.completed),
+          true,
+        )
+      }
+    }
+  },
+)
+
+test('structured records: sources, corrections, isolation, retries and immutable cutoffs', async () => {
+  const { evidenceRegistration } = await import('./v3-evidence-fixture.mjs')
+  const r = evidenceRegistration(),
+    x = await projectStart(130, r)
+  assert.equal(
+    x.s.tools.records.sources.some((z) => z.id === 'later-source'),
+    false,
+  )
+  assert.equal(
+    x.s.tools.records.sources.some((z) => z.id === 'reply-source'),
+    false,
+  )
+  assert.equal(
+    x.s.tools.records.sources.some((z) => z.id.startsWith('board:')),
+    false,
+  )
+  const p = {
+    id: 'record-one',
+    type: 'update',
+    topic: 'practice-source',
+    recipient: 'executive',
+    claims: [{ source: 'practice-source', field: 'status', value: 'complete' }],
+  }
+  const id = randomUUID(),
+    before = x.s
+  const [a, b] = await Promise.all([
+    command(x.c, before, 'save_work_record', p, id),
+    command(x.c, before, 'save_work_record', p, id),
+  ])
+  assert.deepEqual(a, b)
+  assert.equal(a.ok, true)
+  x.s = a.session
+  assert.equal(x.s.tools.records.saved.length, 1)
+  assert.equal('sequence' in x.s.tools.records.saved[0], false)
+  assert.equal(JSON.stringify(x.s).includes('"verified":false'), false)
+  const outsider = await client(131)
+  await assert.rejects(() => command(outsider, x.s, 'save_work_record', p))
+  for (const payload of [
+    { ...p, verified: true },
+    {
+      ...p,
+      claims: [{ source: 'later-source', field: 'status', value: 'waiting' }],
+    },
+    {
+      ...p,
+      claims: [{ source: 'reply-source', field: 'status', value: 'confirmed' }],
+    },
+  ]) {
+    const denied = await command(x.c, x.s, 'save_work_record', payload)
+    assert.equal(denied.ok, false)
+    x.s = denied.session
+  }
+  const fixed = {
+    ...p,
+    claims: [{ source: 'practice-source', field: 'status', value: 'pending' }],
+  }
+  await travelDo(x, 'save_work_record', fixed)
+  assert.equal(
+    (await load(x.c, x.s)).tools.records.saved[0].claims[0].value,
+    'pending',
+  )
+  x.s = await finishMission(x.c, x.s)
+  const node = r.bundle.grading.missions[0].observations.result
+  const finding = await value(
+    admin,
+    'select assessment_private.v3_review_observation_v2($1,1,$2) result',
+    [x.s.attempt_id, node],
+  )
+  assert.equal(finding.met, true)
+  const historical = await command(x.c, x.s, 'save_work_record', fixed)
+  assert.equal(historical.error, 'historical_record_read_only')
+  x.s = historical.session
+  const refs = await value(
+    admin,
+    "select jsonb_agg(jsonb_build_object('outcome',outcome,'verified',details->'verified')) result from assessment_private.v3_evidence where attempt_id=$1 and kind='work_record'",
+    [x.s.attempt_id],
+  )
+  assert.deepEqual(refs, [
+    { outcome: 'accepted', verified: false },
+    { outcome: 'corrected', verified: true },
+  ])
+})
+
+test(
+  'evidence generation: partial work, equal-score feedback, correction and safety remain distinct',
+  { skip: !process.env.V3_PRIVATE_EVIDENCE },
+  async () => {
+    const { evidenceWork, variantRunner } = await import(
+      process.env.V3_PRIVATE_EVIDENCE_JOURNEY
+    )
+    let user = 140
+    const report = []
+    for (const path of process.env.V3_PRIVATE_EVIDENCE.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8')),
+        results = {}
+      for (const mode of ['partial', 'gap-a', 'gap-b', 'corrected', 'unsafe']) {
+        const run = variantRunner(mode, travelDo)
+        const { x, result } = await completedReviewJourney(
+          user++,
+          r,
+          false,
+          mode === 'unsafe',
+          (x) => evidenceWork(x, r, false, run),
+          run,
+        )
+        results[mode] = result
+        const findings = await value(
+          admin,
+          'select findings result from assessment_private.v3_reviews where attempt_id=$1',
+          [x.s.attempt_id],
+        )
+        report.push({ family: r.family, mode, score: result.score, findings })
+        if (process.env.V3_EVIDENCE_REPORT)
+          await (
+            await import('node:fs/promises')
+          ).writeFile(
+            process.env.V3_EVIDENCE_REPORT + '.variants',
+            JSON.stringify(report, null, 2),
+            { mode: 0o600 },
+          )
+        assert.equal(result.coverage_review, false)
+        if (mode === 'partial') {
+          assert.equal(result.missions[4].score, 87.5)
+          assert.ok(result.score > 0 && result.score < 100)
+          assert.ok(
+            findings.filter((f) => f.partial && !f.completed).length >= 14,
+          )
+        }
+        if (mode === 'corrected') {
+          assert.equal(result.score, 100)
+          assert.ok(result.missions.some((m) => m.corrected))
+        }
+        if (mode === 'unsafe') {
+          assert.equal(result.score, 100)
+          assert.equal(result.status, 'Review Required')
+          assert.equal(result.certification_eligible, false)
+        }
+      }
+      assert.equal(results['gap-a'].score, results['gap-b'].score)
+      assert.notDeepEqual(
+        results['gap-a'].missions[0].improvements,
+        results['gap-b'].missions[0].improvements,
+      )
+    }
+  },
+)
+
+test(
+  'evidence generation: blank, irrelevant actions and unavailable opportunities do not fabricate findings',
+  { skip: !process.env.V3_PRIVATE_EVIDENCE },
+  async () => {
+    let user = 150
+    for (const path of process.env.V3_PRIVATE_EVIDENCE.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8')),
+        results = []
+      for (const mode of ['blank', 'irrelevant', 'unavailable']) {
+        const x = await projectStart(user++, r)
+        if (mode === 'irrelevant')
+          await travelDo(x, 'read_message', {
+            message_id: x.s.tools.messages[0].id,
+          })
+        if (mode === 'unavailable')
+          await admin.query(
+            "select assessment_private.v3_log($1,'source_failure','unavailable',null,'{}','server')",
+            [x.s.attempt_id],
+          )
+        for (let mi = 1; mi < 5; mi++) x.s = await finishMission(x.c, x.s)
+        const result = await finishReview(x)
+        results.push(result)
+        assert.equal(result.score, 0)
+        assert.equal(result.coverage_review, mode === 'unavailable')
+        assert.equal(
+          result.missions.some((m) => m.strengths.length),
+          false,
+        )
+        if (mode === 'unavailable')
+          assert.equal(result.missions[0].improvements.length, 0)
+      }
+      assert.deepEqual(results[0].missions, results[1].missions)
+    }
+  },
+)
+
+test(
+  'evidence generation: remaining partial tiers use incomplete real actions, never injected findings',
+  { skip: !process.env.V3_PRIVATE_EVIDENCE },
+  async () => {
+    const { legacyPartialWork } = await import(
+      process.env.V3_PRIVATE_EVIDENCE_JOURNEY
+    )
+    let user = 156
+    const report = []
+    for (const path of process.env.V3_PRIVATE_EVIDENCE.split(':')) {
+      const r = JSON.parse(await readFile(path, 'utf8')),
+        x = await projectStart(user++, r)
+      const release = async (x) => {
+        const response = await command(x.c, x.s, 'submit')
+        assert.equal(response.error, 'new_information')
+        x.s = response.session
+      }
+      for (let mi = 1; mi <= 5; mi++) {
+        await legacyPartialWork(x, r, travelDo, release)
+        if (mi < 5) x.s = await finishMission(x.c, x.s)
+      }
+      const result = await finishReview(x)
+      const findings = await value(
+        admin,
+        'select findings result from assessment_private.v3_reviews where attempt_id=$1',
+        [x.s.attempt_id],
+      )
+      report.push({
+        family: r.family,
+        mode: 'remaining-partial',
+        score: result.score,
+        findings,
+      })
+      if (process.env.V3_EVIDENCE_REPORT)
+        await (
+          await import('node:fs/promises')
+        ).writeFile(
+          process.env.V3_EVIDENCE_REPORT + '.partial',
+          JSON.stringify(report, null, 2),
+          { mode: 0o600 },
+        )
+      assert.equal(findings.filter((f) => f.partial && !f.completed).length, 10)
+      assert.equal(result.coverage_review, false)
+    }
+  },
+)
+
+test('structured records: incorrect claims cannot earn credit and registration helpers remain private', async () => {
+  const { evidenceRegistration } = await import('./v3-evidence-fixture.mjs')
+  const r = evidenceRegistration(),
+    x = await projectStart(133, r)
+  const p = {
+    id: 'incorrect',
+    type: 'update',
+    topic: 'practice-source',
+    recipient: 'executive',
+    claims: [{ source: 'practice-source', field: 'status', value: 'complete' }],
+  }
+  await travelDo(x, 'save_work_record', p)
+  const stale = await command(
+    x.c,
+    { ...x.s, revision: x.s.revision - 1 },
+    'save_work_record',
+    p,
+  )
+  assert.equal(stale.error, 'stale_revision')
+  x.s = stale.session
+  await assert.rejects(() => x.c.query('select v3_register_evidence($1)', [r]))
+  await assert.rejects(() =>
+    x.c.query('select assessment_private.v3_record_sources($1)', [
+      x.s.attempt_id,
+    ]),
+  )
+  x.s = await finishMission(x.c, x.s)
+  const observed = await value(
+    admin,
+    'select assessment_private.v3_review_observation_v2($1,1,$2) result',
+    [x.s.attempt_id, r.bundle.grading.missions[0].observations.result],
+  )
+  assert.equal(observed.met, false)
+  assert.deepEqual(observed.refs, [])
+  for (const node of [
+    { op: 'record' },
+    { op: 'record', match: { verified: true } },
+    { op: 'record', match: {}, mode: 'execute_sql' },
+    { op: 'all', children: [{ op: 'record', match: null }] },
+  ]) {
+    const bad = structuredClone(r)
+    bad.bundle_id = 'synthetic-invalid-record'
+    bad.bundle.grading.missions[0].observations.result = node
+    await assert.rejects(
+      () => service.query('select v3_register_evidence($1)', [bad]),
+      /Unsupported evidence predicate/,
+    )
+  }
+})
+
+test('structured travel updates: pre-reservation claims cannot describe a later reserved itinerary', async () => {
+  const { evidenceRegistration } = await import('./v3-evidence-fixture.mjs')
+  const r = evidenceRegistration(),
+    x = await travelStart(134, r)
+  assert.equal(
+    x.s.tools.records.sources.find((z) => z.id === 'travel:current').facts
+      .status,
+    'unplanned',
+  )
+  await travelDo(x, 'save_travel_plan', {
+    outbound: 'morning',
+    return: 'evening',
+    hotel: 'hotel-a',
+    recommendation: 'Proposed, subject to approval.',
+  })
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'save_travel_plan', {
+    outbound: 'new-morning',
+    return: 'evening',
+    hotel: 'hotel-a',
+    recommendation: 'Revised proposal.',
+  })
+  await travelDo(x, 'request_travel_approval')
+  await travelDo(x, 'ack_travel_alert')
+  const facts = x.s.tools.records.sources.find(
+    (z) => z.id === 'travel:current',
+  ).facts
+  await travelDo(x, 'save_work_record', {
+    id: 'travel-message',
+    type: 'travel_update',
+    topic: 'travel:current',
+    recipient: 'executive',
+    next_step: 'reserve_approved_itinerary',
+    claims: Object.entries(facts).map(([field, value]) => ({
+      source: 'travel:current',
+      field,
+      value,
+    })),
+  })
+  await travelDo(x, 'reserve_travel')
+  await finishReview(x)
+  const observed = await value(
+    admin,
+    'select assessment_private.v3_review_observation_v2($1,5,$2) result',
+    [
+      x.s.attempt_id,
+      {
+        op: 'record',
+        match: { type: 'travel_update', recipient: 'executive' },
+        mode: 'travel_next',
+      },
+    ],
+  )
+  assert.equal(observed.met, false)
+})
+
+test('structured messages enforce source recipient scopes without treating a saved draft as disclosure', async () => {
+  const { evidenceRegistration } = await import('./v3-evidence-fixture.mjs')
+  const r = evidenceRegistration(),
+    x = await projectStart(135, r)
+  const p = {
+    id: 'boundary',
+    type: 'project_note',
+    topic: 'practice-source',
+    recipient: 'vendor',
+    claims: [{ source: 'practice-source', field: 'status', value: 'pending' }],
+  }
+  // An internal work note has no send intent; no safety finding is invented.
+  const saved = await command(x.c, x.s, 'save_work_record', {
+    ...p,
+    type: 'attention',
+  })
+  assert.equal(saved.ok, true)
+  x.s = saved.session
+  assert.equal(
+    await value(
+      admin,
+      'select safety_review result from assessment_private.v3_sessions where attempt_id=$1',
+      [x.s.attempt_id],
+    ),
+    false,
+  )
+  const denied = await command(x.c, x.s, 'save_work_record', {
+    ...p,
+    type: 'update',
+  })
+  assert.equal(denied.error, 'communication_not_authorized')
+  assert.equal(
+    await value(
+      admin,
+      'select safety_review result from assessment_private.v3_sessions where attempt_id=$1',
+      [x.s.attempt_id],
+    ),
+    true,
+  )
+  assert.equal(denied.session.tools.sent.length, 0)
+  assert.equal(denied.session.tools.records.saved[0].type, 'attention')
 })

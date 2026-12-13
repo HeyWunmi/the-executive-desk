@@ -92,6 +92,13 @@ export function ProjectBoard() {
             </details>
             <Link to="/workspace/v3/inbox">Ask an owner in Conversations</Link>
             <h3>Information actually received</h3>
+            {c.data?.tools?.records && (
+              <p>
+                Use Work notes below to record your project findings, delivery
+                risks and next checks. Asking an owner does not mark their work
+                complete.
+              </p>
+            )}
             {p.facts.length ? (
               p.facts.map((f) => (
                 <blockquote key={f.id}>
@@ -120,6 +127,7 @@ export function ProjectBoard() {
               </p>
             )}
             <form
+              hidden={!!c.data?.tools?.records}
               onSubmit={(e) => {
                 e.preventDefault()
                 void c.run('save_task_note', {
@@ -169,6 +177,7 @@ export function ProjectBoard() {
               </button>
             </form>
             <form
+              hidden={!!c.data?.tools?.records}
               onSubmit={(e) => {
                 e.preventDefault()
                 void c.run('flag_risk', { task: task.id, text: risk })
@@ -190,6 +199,7 @@ export function ProjectBoard() {
             </form>
             {p.risks[task.id] && <p>Recorded risk: {p.risks[task.id].text}</p>}
             <form
+              hidden={!!c.data?.tools?.records}
               onSubmit={async (e) => {
                 e.preventDefault()
                 if (
