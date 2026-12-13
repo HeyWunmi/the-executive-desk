@@ -32,7 +32,16 @@ function node(n, d = 0) {
     typeof n !== 'object' ||
     Array.isArray(n) ||
     Object.keys(n).some(
-      (k) => !['op', 'kind', 'match', 'mode', 'children', 'reason'].includes(k),
+      (k) =>
+        ![
+          'op',
+          'kind',
+          'match',
+          'mode',
+          'children',
+          'reason',
+          'after_event',
+        ].includes(k),
     )
   )
     throw Error('Invalid evidence predicate')
@@ -44,6 +53,45 @@ function node(n, d = 0) {
     )
       throw Error('Unbounded predicate')
     return 1 + n.children.reduce((s, x) => s + node(x, d + 1), 0)
+  }
+  if (n.op === 'record') {
+    if (
+      !n.match ||
+      typeof n.match !== 'object' ||
+      Array.isArray(n.match) ||
+      Object.keys(n.match).some(
+        (k) =>
+          ![
+            'type',
+            'topic',
+            'recipient',
+            'channel',
+            'owner',
+            'trigger',
+            'claims',
+            'decision',
+            'next_step',
+            'priority',
+            'deadline',
+            'forecast',
+            'related',
+          ].includes(k),
+      ) ||
+      ![
+        'record',
+        'availability_all',
+        'availability_some',
+        'document',
+        'expense',
+        'travel_cost',
+        'travel_current',
+        'travel_next',
+        'project_delivery',
+      ].includes(n.mode ?? 'record') ||
+      (n.after_event !== undefined && typeof n.after_event !== 'boolean')
+    )
+      throw Error('Invalid record predicate')
+    return 1
   }
   if (n.op === 'unsupported') {
     if (typeof n.reason !== 'string') throw Error('Missing coverage reason')
@@ -79,12 +127,19 @@ export function validateReviews(r) {
   const g = r.bundle.grading
   if (!g) return true
   if (
-    g.version !== 'v3-evaluator-1' ||
+    !['v3-evaluator-1', 'v3-evaluator-2'].includes(g.version) ||
     g.disclosure !== 'v3-disclosure-1' ||
     g.feedback_version !== 'v3-feedback-review2' ||
     g.missions?.length !== 5
   )
     throw Error('Unsupported grading contract')
+  if (
+    g.version === 'v3-evaluator-2' &&
+    (r.bundle.evidence?.version !== 'v3-records-1' ||
+      !Array.isArray(r.bundle.evidence.sources) ||
+      r.bundle.evidence.sources.length > 150)
+  )
+    throw Error('Missing structured sources')
   if (new Set(g.missions.map((m) => m.mission)).size !== 5)
     throw Error('Duplicate mission')
   for (const m of g.missions) {

@@ -1,3 +1,4 @@
+import type { RecordSource, WorkRecord } from './WorkRecords'
 import { supabase } from '../../../lib/supabase'
 export type Draft = {
   draft_id: string
@@ -41,6 +42,10 @@ export interface V3Session {
   status: string
   business_time: string
   tools: null | {
+    records?: {
+      sources: RecordSource[]
+      saved: (WorkRecord & { mission: number })[]
+    }
     max_mission?: number
     project?: ProjectState
     travel?: TravelState

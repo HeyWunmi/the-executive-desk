@@ -27,13 +27,15 @@ if (process.argv[3] === '--import-local') {
     auth: { persistSession: false, autoRefreshToken: false },
   })
   const { error } = await client.rpc(
-    bundle.bundle.grading
-      ? 'v3_register_reviews'
-      : bundle.bundle.travel
-        ? 'v3_register_travel'
-        : bundle.bundle.project
-          ? 'v3_register_project'
-          : 'v3_register_workplace',
+    bundle.bundle.evidence
+      ? 'v3_register_evidence'
+      : bundle.bundle.grading
+        ? 'v3_register_reviews'
+        : bundle.bundle.travel
+          ? 'v3_register_travel'
+          : bundle.bundle.project
+            ? 'v3_register_project'
+            : 'v3_register_workplace',
     { p: bundle },
   )
   if (error)

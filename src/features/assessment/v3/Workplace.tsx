@@ -1,3 +1,4 @@
+import { WorkRecords } from './WorkRecords'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import { useWorkplace } from './Session'
@@ -127,6 +128,7 @@ export function WorkplaceShell() {
             ))}
           </nav>
           <Outlet />
+          <WorkRecords key={s.mission} />
           <footer className="v3-footer">
             {s.mission_closed ? (
               s.mission < (s.tools.max_mission ?? 2) ? (
@@ -269,6 +271,7 @@ export function Inbox() {
               </p>
             )}
             <form
+              hidden={!!tools.records}
               onSubmit={async (e) => {
                 e.preventDefault()
                 if (
@@ -704,6 +707,16 @@ export function Followups() {
   return (
     <section>
       <h2>Your follow-ups</h2>
+      {c.data?.tools?.records?.saved
+        .filter((r) => r.type === 'followup')
+        .map((r) => (
+          <p key={r.id}>
+            <strong>{r.next_step?.replaceAll('_', ' ')}</strong> —{' '}
+            {c.data?.tools?.directory.find((d) => d.id === r.owner)?.name ??
+              r.owner}{' '}
+            · {r.status}
+          </p>
+        ))}
       {c.data?.tools?.followups.length ? (
         c.data.tools.followups.map((t) => (
           <p key={t.id}>
@@ -712,10 +725,19 @@ export function Followups() {
               t.owner}
           </p>
         ))
-      ) : (
+      ) : c.data?.tools?.records?.saved.some(
+          (r) => r.type === 'followup',
+        ) ? null : (
         <p>No follow-ups saved yet.</p>
       )}
-      <Link to="/workspace/v3/inbox">Create a follow-up from a message</Link>
+      {c.data?.tools?.records ? (
+        <p>
+          Use Work notes below to create or revise a follow-up with an owner and
+          a next-check trigger.
+        </p>
+      ) : (
+        <Link to="/workspace/v3/inbox">Create a follow-up from a message</Link>
+      )}
     </section>
   )
 }
