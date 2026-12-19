@@ -31,7 +31,7 @@ try {
     'POSTGRES_DB=v3_disposable',
     '-p',
     '127.0.0.1::5432',
-    'postgres:16-alpine',
+    'postgres:17-alpine',
   )
   created = true
   let ready = false
