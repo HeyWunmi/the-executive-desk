@@ -157,38 +157,6 @@ body {
     min-height: 34px;
     color: var(--wine);
   }
-  & .panes {
-    display: grid;
-    grid-template-columns: 84px minmax(304px, 25%) 1fr minmax(278px, 23%);
-    background: white;
-    height: calc(100dvh - 116px);
-  }
-  & .panes > * {
-    min-width: 0;
-    overflow: auto;
-  }
-  & nav {
-    background: var(--ink);
-    padding: 16px 7px;
-  }
-  & nav button {
-    width: 100%;
-    color: #e8e3ee;
-    flex-direction: column;
-    font-size: 12px;
-    gap: 4px;
-    padding: 12px 4px;
-    margin-bottom: 8px;
-  }
-  & nav button[aria-current],
-  & nav button:hover {
-    color: white;
-    background: #554666;
-  }
-  & nav svg {
-    width: 21px;
-    height: 21px;
-  }
   & .list {
     border-right: 1px solid var(--line);
     padding-top: 18px;
@@ -279,9 +247,6 @@ body {
   }
   & .reader {
     padding: 24px clamp(20px, 2.3vw, 44px);
-  }
-  & .reader:only-of-type:last-child {
-    grid-column: 2/-1;
   }
   & .reader > label {
     display: block;
@@ -391,84 +356,475 @@ body {
   & dialog p {
     margin: 20px 0;
   }
-  & .back {
+  & .sheet {
+    margin: clamp(12px, 4vh, 50px) auto;
+    padding: clamp(22px, 3vw, 44px);
+    gap: 16px;
+    width: min(710px, 94%);
+    border-radius: 18px;
+    box-shadow: 0 14px 45px #30253f09;
+  }
+  & .sheet .eyebrow {
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 1.6px;
+    color: var(--wine);
+    font-weight: 800;
+  }
+  & .sheet h1 {
+    letter-spacing: -0.035em;
+  }
+  & .sheet button {
+    min-height: 46px;
+  }
+  & ol {
+    list-style: none;
+    padding: 0;
+  }
+  & li {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  & li span {
+    font-size: 12px;
+    font-weight: 750;
+  }
+  & li small {
+    margin-left: auto;
+    color: inherit;
+  }
+  & li:first-child {
+    background: var(--rose);
+    border-radius: 8px;
+  }
+  & .memo {
+    background: var(--ink);
+    color: white;
+    padding: 20px 24px;
+    border-radius: 12px;
+    font-size: 15px;
+  }
+  & .memo small {
+    color: #e4daed;
+  }
+  & .memo .person {
+    margin: 0 0 14px;
+  }
+  & .memo .avatar {
+    background: #ecdce6;
+    color: var(--wine);
+  }
+  & .guide {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    padding-block: 6px;
+    font-size: 13px;
+    color: var(--quiet);
+  }
+  & .guide > div {
+    display: flex;
+    gap: 12px;
+  }
+  & .guide svg {
+    color: var(--wine);
+    margin-top: 4px;
+  }
+  & .guide strong {
+    color: var(--ink);
+    font-size: 14px;
+  }
+  & .ledger h2 {
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+  & .ledger summary,
+  .ledger > strong {
+    border-top: 1px solid var(--line);
+    padding: 9px 0;
+  }
+  & .ledger b {
+    float: right;
+    color: var(--wine);
+  }
+  & .ledger p {
+    padding: 10px 14px;
+    background: var(--wash);
+    font-size: 14px;
+  }
+  & .End {
+    text-align: center;
+  }
+  & .done {
+    width: 40px;
+    height: 40px;
+    color: var(--wine);
+    margin: auto;
+  }
+  & .status {
+    background: var(--wash);
+  }
+  & .status button {
+    background: #ffe7cc;
+    color: #703911;
+    padding-inline: 12px;
+  }
+  & nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--ink);
+    padding: 6px 20px;
+    color: white;
+  }
+  & nav button {
+    padding-inline: 18px;
+  }
+  & nav button[aria-current],
+  & nav button:hover {
+    background: #574969;
+    color: white;
+  }
+  & nav span {
+    margin-left: auto;
+    font-size: 13px;
+  }
+  & .panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(318px, 26vw, 400px);
+    height: calc(100dvh - 168px);
+    background: white;
+  }
+  & .panes.wide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .panes > * {
+    overflow: auto;
+    min-width: 0;
+  }
+  & .list {
+    padding-top: 24px;
+    position: relative;
+  }
+  & .list > .row {
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  & .search {
+    position: absolute;
+    right: 0;
+    top: 6px;
+    width: 45%;
+  }
+  & .search:focus-within {
+    outline: 2px solid var(--wine);
+  }
+  & .filters {
+    justify-content: flex-start;
+    margin-block: 16px;
+    gap: 8px;
+  }
+  & .filters button {
+    padding-inline: 14px;
+    min-height: 40px;
+  }
+  & .mail {
+    padding: 16px 22px;
+    align-items: center;
+    gap: 16px;
+  }
+  & .mail > span + span {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(124px, 22%) minmax(0, 1fr) auto;
+    column-gap: 10px;
+    font-size: 14px;
+  }
+  & .mail .row {
+    grid-row: span 2;
+    display: block;
+    align-self: center;
+  }
+  & .mail span > small {
+    font-size: 12px;
+  }
+  & .snippet {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    grid-column: 2;
+    grid-row: 2;
+    color: var(--quiet);
+    font-weight: 450;
+    font-size: 13px;
+  }
+  & .mail[data-unread='true'] .subject {
+    font-weight: 700;
+  }
+  & .mail[data-unread='false'] strong {
+    font-weight: 500;
+  }
+  & .dot {
+    padding-right: 6px;
+  }
+  & .reader {
+    padding: 16px max(4%, (100% - 760px)/2);
+  }
+  & .reader .back {
+    padding-left: 0;
+    margin-bottom: 12px;
+    color: var(--wine);
+  }
+  & .reader h2 {
+    font-size: 24px;
+    letter-spacing: -0.025em;
+  }
+  & .reader > p {
+    font-size: 16px;
+  }
+  & .hide {
     display: none;
   }
-  @media (max-width: 1120px) {
-    & aside {
-      display: none;
-    }
-    & .panes {
-      grid-template-columns: 76px 300px 1fr;
-    }
-    & header {
-      gap: 8px;
-      padding: 8px;
-    }
+  & aside {
+    background: #f8f7fa;
+    padding: 24px;
+  }
+  & .collapse {
+    float: right;
+  }
+  & .exec {
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  & .exec .person {
+    margin: 0 0 22px;
+  }
+  & .thread blockquote {
+    margin-top: 12px;
+    background: white;
+    border: 1px solid var(--line);
+  }
+  & .thread small {
+    margin-bottom: 6px;
+    font-weight: 650;
+  }
+  & .thread .out {
+    margin: 14px 0 14px 20px;
+    background: #ede6f5;
+    border-radius: 14px 2px 14px 14px;
+  }
+  & .exec .outline {
+    width: 100%;
+    background: white;
+    color: var(--wine);
+  }
+  & form {
+    background: var(--wash);
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  & form .row {
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 10px;
+  }
+  & form button {
+    padding-inline: 6px;
+  }
+  & form button.primary {
+    padding-inline: 12px;
+  }
+  & dialog {
+    padding: 26px;
+    max-height: 88dvh;
+  }
+  & dialog > .row {
+    margin-bottom: 18px;
+  }
+  & dialog textarea {
+    min-height: 26vh;
+  }
+  & .file {
+    justify-content: flex-start;
+    text-align: left;
+    width: 100%;
+    border-bottom: 1px solid var(--line);
+    padding: 16px 6px;
+    gap: 16px;
+  }
+  & .file svg:last-child {
+    margin-left: auto;
+  }
+  & .paper {
+    background: var(--wash);
+    padding: 18px;
+    border-left: 3px solid var(--wine);
+  }
+  & .paper p {
+    margin: 6px 0;
+  }
+  & .paper p:first-child {
+    font-weight: 750;
+  }
+  @media (max-width: 999px) {
+    & aside,
     & .brand {
       display: none;
     }
-  }
-  @media (max-width: 760px) {
-    & header {
-      flex-wrap: wrap;
+    & .panes {
+      display: block;
       height: auto;
-      justify-content: space-between;
+      min-height: 80vh;
+    }
+    & header {
+      padding: 8px 14px;
+      gap: 10px;
+    }
+    & nav {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    & .reader {
+      padding: 18px 5% 48px;
+    }
+  }
+  @media (max-width: 700px) {
+    & header {
+      height: auto;
+      flex-wrap: wrap;
+      padding: 6px 12px;
+      gap: 6px;
     }
     & header img {
-      width: 60px;
+      width: 64px;
     }
-    & .progress {
-      order: 5;
-      width: 100%;
-      font-size: 12px;
-      padding: 0 8px;
+    & header button {
+      padding-inline: 6px;
+      gap: 4px;
     }
     & header button.primary {
       padding-inline: 10px;
     }
-    & header button {
-      padding-inline: 5px;
-      gap: 4px;
+    & .progress {
+      order: 5;
+      width: 100%;
+      padding: 0 2px 4px;
+      font-size: 12px;
     }
     & .tag {
       font-size: 11px;
     }
     & .status {
-      padding: 4px 12px;
+      padding: 6px 12px;
+      gap: 6px;
     }
-    & .panes {
-      display: block;
-      height: auto;
-      min-height: 75dvh;
-    }
-    & .panes > * {
-      overflow: visible;
+    & .status button {
+      width: 100%;
+      min-height: 40px;
     }
     & nav {
-      display: flex;
       padding: 4px;
-      position: sticky;
-      top: 0;
-      z-index: 1;
+      gap: 2px;
     }
     & nav button {
-      margin: 0;
+      flex: 1;
+      flex-direction: column;
+      font-size: 12px;
+      gap: 2px;
       padding: 6px;
     }
-    & .hide {
+    & nav span {
       display: none;
     }
-    & .back {
-      display: flex;
-      margin-bottom: 8px;
-      padding-left: 0;
+    & .search {
+      position: static;
+      width: auto;
     }
-    & .reader {
-      padding: 12px 16px 30px;
+    & .list {
+      padding-top: 14px;
+    }
+    & .filters {
+      margin-block: 8px;
+      gap: 0;
+      justify-content: space-between;
+    }
+    & .filters button {
+      padding-inline: 8px;
+      min-height: 44px;
+    }
+    & .mail {
+      padding: 14px;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    & .mail > span + span {
+      grid-template-columns: 1fr auto;
+      gap: 2px;
+    }
+    & .mail .row {
+      grid-column: 1/-1;
+      grid-row: 1;
+      display: flex;
+    }
+    & .mail .snippet {
+      grid-row: 3;
+      grid-column: 1/-1;
+    }
+    & .reader h2 {
+      font-size: 21px;
+    }
+    & .reader button {
+      min-height: 44px;
+    }
+    & .reader .row {
+      flex-wrap: wrap;
+    }
+    & .guide {
+      grid-template-columns: 1fr;
+      gap: 10px;
     }
     & .sheet {
-      margin: 14px auto;
+      padding: 20px;
+      gap: 14px;
     }
+    & .memo {
+      padding: 16px;
+    }
+    & .sheet p {
+      font-size: 14px;
+    }
+    & li {
+      padding: 6px;
+      gap: 8px;
+      font-size: 13px;
+    }
+    & dialog {
+      padding: 16px;
+    }
+    & .exec {
+      margin-top: 16px;
+    }
+  }
+}
+@media (max-width: 999px) {
+  .desk .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .desk nav {
+    position: static;
+  }
+  .desk :is(input, select, textarea, button) {
+    scroll-margin-top: 180px;
+  }
+  .desk :is(input, select, textarea) {
+    font-size: 16px;
   }
 }
