@@ -828,3 +828,53 @@ body {
     font-size: 16px;
   }
 }
+.desk .pending {
+  background: #f9f4ed;
+  border-left: 3px solid #956531;
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+.desk .pending h2 {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+.desk .Review .ledger summary {
+  min-height: 44px;
+}
+.desk .Review > small:not(.eyebrow) {
+  font-size: 14px;
+}
+@media (min-width: 1000px) {
+  .desk .mail .snippet,
+  .desk .mail strong,
+  .desk .subject,
+  .desk .exec,
+  .desk .person,
+  .desk form {
+    font-size: 15px;
+  }
+  .desk .reader > p {
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .desk small,
+  .desk .mail span > small,
+  .desk .filters button,
+  .desk .status,
+  .desk .thread small {
+    font-size: 13px;
+  }
+  .desk button,
+  .desk nav button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 999px) {
+  /* Keep the recipient and editor reachable even with a short visual viewport. */
+  .desk main:has(.reader:not(.hide) form) .toolbar {
+    position: static;
+  }
+  .desk .reader form :is(button, select, textarea) {
+    scroll-margin-block: 16px;
+  }
+}

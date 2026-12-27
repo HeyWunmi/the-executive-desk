@@ -298,7 +298,7 @@ export function Desk() {
             <blockquote>
               <small>Daniel · {u.time}</small>
               {i === 0
-                ? 'Thanks for the update. I’m still in the meeting. Please keep me posted if anything changes.'
+                ? 'I’ve received your message. I’m in the meeting and will review it later.'
                 : 'Received. I’ll catch up with you when I’m out.'}
             </blockquote>
           </div>
@@ -411,7 +411,7 @@ export function Desk() {
                 : s.page === 'Welcome'
                   ? 'Your first week'
                   : s.page === 'End'
-                    ? 'Mission 1 submitted locally'
+                    ? 'Mission 1 · Local practice only'
                     : 'Mission 1 of 5'}
             </small>
             <h1 tabIndex={-1} ref={heading}>
@@ -421,7 +421,7 @@ export function Desk() {
                     Welcome: 'Welcome to Northstar Advisory',
                     Brief: 'The Busy Inbox',
                     Review: 'Review your work',
-                    End: 'Practice submitted',
+                    End: 'Prototype practice finished',
                     Work: '',
                   }[s.page]}
             </h1>
@@ -505,7 +505,7 @@ export function Desk() {
                   {s.sent.length} sent
                 </p>
                 <section className="ledger">
-                  <h2>Activity</h2>
+                  <h2>Recorded actions</h2>
                   {(['Reply', 'Forward', 'Update'] as const).map((kind, i) => {
                     const items = s.sent.filter((x) => x.kind === kind)
                     return (
@@ -544,7 +544,7 @@ export function Desk() {
                   </details>
                 </section>
                 <section className="ledger">
-                  <h2>For your attention</h2>
+                  <h2>Unread and flagged</h2>
                   <details>
                     <summary>
                       Flagged messages <b>{s.flags.length}</b>
@@ -557,7 +557,13 @@ export function Desk() {
                     </summary>
                     {unread.map((i) => mail[i].subject).join(' · ') || 'None'}
                   </details>
-                  <strong>{drafts.length} unsent drafts</strong>
+                </section>
+                <section className="pending">
+                  <h2>
+                    {drafts.length} unsent{' '}
+                    {drafts.length === 1 ? 'draft' : 'drafts'}
+                  </h2>
+                  {!drafts.length && <p>No drafts waiting to be sent.</p>}
                   {drafts.map((i) => (
                     <p key={i}>
                       {+i === -1 ? 'Daniel' : mail[+i].subject} ·{' '}
@@ -566,8 +572,8 @@ export function Desk() {
                   ))}
                 </section>
                 <small>
-                  {storage}. Return to work to edit. Submission locks this run
-                  and leaves drafts unsent.
+                  {storage}. Choose Back to work to make changes. Once you
+                  confirm, you cannot reopen this run. Drafts will stay unsent.
                 </small>
                 <button className="primary" onClick={() => ask('submit')}>
                   Submit practice
@@ -585,10 +591,10 @@ export function Desk() {
                   Your practice ends here. No work was graded or sent outside
                   this tab.
                 </p>
-                <section className="memo">
-                  <small>Next in the full workplace</small>
-                  <strong>02 &nbsp; Everyone Is Busy</strong>
-                </section>
+                <p>
+                  Mission 2 is unavailable in this prototype. Restarting clears
+                  this practice run.
+                </p>
                 <strong>Pilot result — not a certification.</strong>
                 <button className="outline" onClick={() => ask('reset')}>
                   Restart practice
@@ -864,7 +870,7 @@ export function Desk() {
         >
           <p>
             {modal === 'submit'
-              ? 'Only this simulation will end. Unsent drafts won’t be sent.'
+              ? 'This closes your practice run permanently. You cannot edit your work or send remaining drafts afterward. No assessment will be submitted.'
               : 'Your local messages and notes will be cleared.'}
           </p>
           <div className="row">

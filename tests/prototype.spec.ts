@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 test('isolated inbox journey', async ({ page }, info) => {
+  test.setTimeout(60000)
   const requests: string[] = []
   page.on('request', (r) => {
     if (
@@ -13,7 +14,14 @@ test('isolated inbox journey', async ({ page }, info) => {
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true }).first()
   async function check(stage: string) {
-    await page.evaluate(() => document.fonts.ready)
+    await expect(page.locator('header img')).toBeVisible()
+    await page.evaluate(async () => {
+      await document.querySelector('img')!.decode()
+      await document.fonts.ready
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      )
+    })
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -35,6 +43,10 @@ test('isolated inbox journey', async ({ page }, info) => {
   if (info.project.name === 'desktop')
     await page.setViewportSize({ width: 1440, height: 960 })
   await page.goto('/prototype/inbox')
+  await expect(
+    page.getByRole('heading', { name: 'Welcome to Northstar Advisory' }),
+  ).toBeVisible()
+  await expect(button('Read the briefing')).toBeEnabled()
   await check('welcome')
   await button('Read the briefing').click()
   await check('brief')
@@ -90,17 +102,24 @@ test('isolated inbox journey', async ({ page }, info) => {
     .getByLabel('Executive update', { exact: true })
     .fill('The room hold changed.')
   await button('Send update').click()
-  await expect(page.getByText(/Thanks for the update/)).toBeVisible()
+  await expect(page.getByText(/received your message/)).toBeVisible()
   await check('daniel')
   await page.keyboard.press('Escape')
   await button('Pause').click()
+  await page.reload()
+  await expect(button('Resume practice')).toBeVisible()
   await button('Resume practice').click()
+  await page.getByRole('button', { name: /Update: Friday room hold/ }).click()
+  await button('Reply').click()
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('I’ll check the revised times.')
   await button('Review').click()
   await expect(page.getByText(/3 sent/)).toBeVisible()
   await check('review')
   await button('Submit practice').click()
   await button('Confirm submission').click()
-  await expect(page.getByText('Practice submitted')).toBeVisible()
+  await expect(page.getByText('Prototype practice finished')).toBeVisible()
   await check('end')
   expect(requests).toEqual([])
 })
@@ -133,7 +152,7 @@ test('tablet navigation, filtering and unsent work', async ({ page }, info) => {
   await click('Drafts')
   await expect(page.locator('.mail')).toHaveCount(1)
   await click('Review')
-  await expect(page.getByText('1 unsent drafts')).toBeVisible()
+  await expect(page.getByText('1 unsent draft')).toBeVisible()
   await click('Submit practice')
   await click('Cancel')
   await click('Back to work')
@@ -145,4 +164,53 @@ test('tablet navigation, filtering and unsent work', async ({ page }, info) => {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true)
+})
+
+test('forward controls remain reachable with a reduced keyboard viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/prototype/inbox')
+  for (const name of [
+    'Read the briefing',
+    'Start practice',
+    'Nadia Cole',
+    'Forward',
+  ])
+    await page
+      .getByRole('button', { name: new RegExp(name) })
+      .first()
+      .click()
+  await page.locator('select').selectOption('Lola Peters')
+  const editor = page.getByLabel('Message', { exact: true })
+  await editor.click()
+  await page.setViewportSize({ width: 390, height: 390 })
+  await editor.pressSequentially('Please check.')
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  for (const selector of ['select', 'textarea', 'form .primary']) {
+    const hit = await page.locator(selector).evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return el.contains(
+        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+      )
+    })
+    expect(hit, selector).toBe(true)
+  }
+  await page.getByRole('button', { name: 'Send forward' }).click()
+  await expect(page.getByText(/Forward sent to Lola/)).toBeVisible()
+})
+
+test('storage failure is visible and does not disable practice', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Unavailable')
+    }
+  })
+  await page.goto('/prototype/inbox')
+  await page.getByText('Read the briefing').click()
+  await page.getByText('Start practice').click()
+  await expect(page.getByText(/Storage unavailable/)).toBeVisible()
+  await expect(page.locator('.mail')).toHaveCount(8)
 })
