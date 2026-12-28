@@ -1,3 +1,13 @@
+import { intent, reports } from './intent'
+import {
+  Activity,
+  empty,
+  transition,
+  type Practice,
+  type Props,
+} from './practice'
+import { scenarios, durations } from './scenarios'
+import './missions.css'
 import { Calendar } from './Calendar'
 import { CalendarDays } from 'lucide-react'
 import { Notes } from './Notes'
@@ -29,7 +39,7 @@ import {
 } from 'lucide-react'
 import { brief, daniel, files, mail, missions, type DocumentName } from './mail'
 
-const tools = [
+const inboxTools = [
   ['Inbox', Inbox],
   ['Calendar', CalendarDays],
   ['Files', Files],
@@ -37,10 +47,17 @@ const tools = [
   ['Daniel', MessageCircle],
 ] as const
 
-type Draft = { kind: 'Reply' | 'Forward' | 'Update'; to: string; text: string }
+type Draft = {
+  topic?: string
+  kind: 'Reply' | 'Forward' | 'Update'
+  to: string
+  text: string
+}
 type State = {
   page: 'Welcome' | 'Brief' | 'Work' | 'Review' | 'End'
   viewed?: DocumentName[]
+  handover?: string
+  practice: Practice
   read: number[]
   flags: number[]
   drafts: Record<string, Draft>
@@ -51,9 +68,10 @@ type State = {
   eventTime?: string
   arrived: boolean
 }
-const key = 'northstar-demo-1'
+const key = 'northstar-five-practice-1'
 const initial: State = {
   page: 'Welcome',
+  practice: empty,
   read: [],
   flags: [],
   drafts: {},
@@ -63,12 +81,15 @@ const initial: State = {
   elapsed: 0,
   arrived: false,
 }
-function restore(): State {
+type Tour = { index: number; runs: Record<number, State> }
+function restore(): Tour {
   try {
-    return JSON.parse(sessionStorage.getItem(key) || 'null') ?? initial
+    const tour = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (tour?.runs?.[tour.index]) return tour
   } catch {
-    return initial
+    /* Storage is optional. */
   }
+  return { index: 0, runs: { 0: initial } }
 }
 function Avatar({ name }: { name: string }) {
   return (
@@ -112,7 +133,105 @@ function Modal({
   )
 }
 export function Desk() {
-  const [s, set] = useState(restore)
+  const [tour, update] = useState(restore)
+  const [storage, save] = useState('Saved in this tab')
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(tour))
+      save('Saved in this tab')
+    } catch {
+      save('Storage unavailable · changes may be lost')
+    }
+  }, [tour])
+  const index = tour.index
+  function go(target: number, reset = false) {
+    update((old) => {
+      const runs = { ...old.runs }
+      const current = runs[old.index]
+      if (current.started)
+        runs[old.index] = {
+          ...current,
+          started: 0,
+          elapsed: current.elapsed + Date.now() - current.started,
+        }
+      if (reset || !runs[target]) {
+        const handover = missions
+          .slice(0, target)
+          .flatMap((name, i) => {
+            const run = runs[i]
+            if (run?.page !== 'End') return []
+            return [
+              name,
+              ...run.flags.map((x) => 'Flagged · ' + mail[x].subject),
+              ...run.sent.map((x) => x.kind + ' to ' + x.to + ' · ' + x.text),
+              ...run.practice.history,
+            ].join('\n')
+          })
+          .join('\n\n')
+        runs[target] = { ...initial, page: 'Brief', handover }
+      }
+      return { index: target, runs }
+    })
+  }
+  return (
+    <Mission
+      key={index}
+      index={index}
+      s={tour.runs[index]}
+      storage={storage}
+      go={go}
+      set={(fn) =>
+        update((old) => ({
+          ...old,
+          runs: { ...old.runs, [index]: fn(old.runs[index]) },
+        }))
+      }
+    />
+  )
+}
+function Mission({
+  index,
+  s,
+  storage,
+  go,
+  set,
+}: {
+  index: number
+  s: State
+  storage: string
+  go: (target: number, reset?: boolean) => void
+  set: (fn: (old: State) => State) => void
+}) {
+  const scenario = scenarios[index - 1]
+  const title = missions[index]
+  const startHour = index === 3 ? 11 : 9
+  const opening = index === 3 ? '11:00' : '09:00'
+  const day = scenario?.day ?? 'Tuesday'
+  const tools = scenario
+    ? ([[scenario.name, scenario.icon], inboxTools[3], inboxTools[4]] as const)
+    : inboxTools
+  const practice = s.practice
+  const patch: Props['patch'] = (values, action, disrupt) =>
+    set((old) => ({
+      ...old,
+      practice: transition(
+        old.practice,
+        values,
+        action,
+        disrupt || Boolean(action && (index === 2 || index === 3)),
+      ),
+    }))
+  const pending = Object.entries(practice.fields)
+    .filter(([key]) => !key.startsWith('draft:subject:'))
+    .filter(([k, v]) => k.startsWith('draft:') && v.trim())
+  const event =
+    scenario?.event +
+    (practice.fields.block
+      ? ' · ' + practice.fields.block
+      : practice.fields.cancelled
+        ? ' · ' + practice.fields.cancelled
+        : '')
+
   const [desktop, resize] = useState(window.innerWidth >= 1000)
   useEffect(() => {
     const update = () => resize(window.innerWidth >= 1000)
@@ -132,7 +251,7 @@ export function Desk() {
   const [doc, open] = useState<DocumentName>()
   const [modal, ask] = useState<'submit' | 'reset'>()
   const [now, tick] = useState(Date.now)
-  const [storage, save] = useState('Saved in this tab')
+
   const [online, connect] = useState(navigator.onLine)
   const [notice, say] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
@@ -140,7 +259,7 @@ export function Desk() {
   const live = work || s.page === 'Review'
   const elapsed = s.elapsed + (s.started ? Math.max(0, now - s.started) : 0)
   const seconds = Math.floor(elapsed / 1000)
-  const stamp = new Date(Date.UTC(2026, 0, 1, 9, 0, seconds))
+  const stamp = new Date(Date.UTC(2026, 0, 1, startHour, 0, seconds))
     .toISOString()
     .slice(11, 16)
   const paused = live && !s.started
@@ -153,14 +272,6 @@ export function Desk() {
   function change(p: Partial<State>) {
     set((old) => ({ ...old, ...p }))
   }
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(key, JSON.stringify(s))
-      save('Saved in this tab')
-    } catch {
-      save('Storage unavailable · changes may be lost')
-    }
-  }, [s])
   useEffect(() => {
     const update = () => connect(navigator.onLine)
     window.addEventListener('online', update)
@@ -176,9 +287,11 @@ export function Desk() {
     return () => clearInterval(t)
   }, [s.started])
   useEffect(() => {
-    if (!s.arrived && seconds >= 60 && work && !paused)
+    if (!scenario && !s.arrived && seconds >= 60 && work && !paused) {
+      intent('incoming')
       set((old) => ({ ...old, arrived: true, eventTime: stamp }))
-  }, [seconds, work, paused, s.arrived])
+    }
+  }, [seconds, work, paused, s.arrived, scenario])
   useEffect(() => {
     if (work && !paused && !s.read.includes(id) && reading)
       set((old) => ({ ...old, read: [...old.read, id] }))
@@ -217,6 +330,8 @@ export function Desk() {
         onSubmit={(e) => {
           e.preventDefault()
           if (!d.to || !d.text.trim()) return
+          if (i === -1) intent('update', d.topic || '', d.text)
+          else intent('mail', i, d.kind, d.to, d.topic || '', d.text)
           draft(i)
           change({
             sent: [...s.sent, { ...d, id: i, time: stamp }],
@@ -251,6 +366,32 @@ export function Desk() {
           value={d.text}
           onChange={(e) => draft(i, { ...d, text: e.target.value })}
         />
+        <details>
+          <summary>{d.topic || 'Add a subject line'}</summary>{' '}
+          <label>
+            {i === -1 ? 'Status line' : 'Subject line'}
+            <select
+              value={d.topic || ''}
+              onChange={(e) => draft(i, { ...d, topic: e.target.value })}
+            >
+              <option value="">Free text only</option>
+              {(i === -1
+                ? reports[index]
+                : [
+                    'Request clarification',
+                    'Propose a time',
+                    'Commit spending',
+                    'Request a decision',
+                    'Request a correction',
+                    'Share contact details',
+                    'Decline request',
+                  ]
+              ).map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+        </details>
         {d.kind === 'Forward' && (
           <small>
             Includes the original email{m.file ? ' and attachment' : ''}.
@@ -287,21 +428,22 @@ export function Desk() {
           <small>Managing Director</small>
         </div>
       </div>
-      <small>Tuesday · Lagos time</small>
+      <small>{day} · Lagos time</small>
       <div className="thread">
         <blockquote>
-          <small>Daniel · 09:00</small>
-          {brief}
+          <small>Daniel · {opening}</small>
+          {scenario?.brief ?? brief}
         </blockquote>
         {updates.map((u, i) => (
           <div key={i}>
             <div className="out">
               <small>You · {u.time} · Sent</small>
+              {u.topic && <strong>{u.topic}</strong>}
               {u.text}
             </div>
             <blockquote>
               <small>Daniel · {u.time}</small>
-              {i === 0
+              {i === 0 && !scenario
                 ? 'I’ve received your message. I’m in the meeting and will review it later.'
                 : 'Received. I’ll catch up with you when I’m out.'}
             </blockquote>
@@ -372,15 +514,22 @@ export function Desk() {
         </div>
         {live && (
           <div className="progress">
-            Mission 1 of 5 · The Busy Inbox
+            Mission {index + 1} of 5 · {title} · {durations[index]} min
             <div>
-              {missions.map((n) => (
-                <i key={n} />
+              {missions.map((n, i) => (
+                <i
+                  key={n}
+                  style={{
+                    background: i <= index ? 'var(--wine)' : 'var(--line)',
+                  }}
+                />
               ))}
             </div>
           </div>
         )}
-        <span className="tag">Prototype</span>
+        <button className="tag" onClick={() => showTool('Owner preview')}>
+          Owner preview
+        </button>
         {live && (
           <>
             <button
@@ -415,15 +564,15 @@ export function Desk() {
                 : s.page === 'Welcome'
                   ? 'Your first week'
                   : s.page === 'End'
-                    ? 'Mission 1 · Local practice only'
-                    : 'Mission 1 of 5'}
+                    ? 'Local practice only'
+                    : `Mission ${index + 1} of 5`}
             </small>
             <h1 tabIndex={-1} ref={heading}>
               {paused
                 ? 'Paused'
                 : {
                     Welcome: 'Welcome to Northstar Advisory',
-                    Brief: 'The Busy Inbox',
+                    Brief: title,
                     Review: 'Review your work',
                     End: 'Prototype practice finished',
                     Work: '',
@@ -446,14 +595,14 @@ export function Desk() {
                     <li key={n}>
                       <span>0{i + 1}</span>
                       {n}
-                      {i === 0 && <small>Practice now</small>}
+                      <small>{durations[i]} min</small>
                     </li>
                   ))}
                 </ol>
                 <p>
-                  Only the first mission is interactive here. The full pilot
-                  allows 135 minutes per attempt, with two ordinary attempts
-                  shared across editions.
+                  Practise all five missions in order or use Owner preview to
+                  switch. The new simulation allows 110 minutes per attempt,
+                  with two ordinary attempts shared across editions.
                 </p>
                 {next('Brief', 'Read the briefing')}
                 <small>
@@ -462,16 +611,19 @@ export function Desk() {
               </>
             ) : s.page === 'Brief' ? (
               <>
-                <p>Tuesday, 09:00 WAT · Eight messages are waiting.</p>
+                <p>
+                  {day}, {opening} WAT ·{' '}
+                  {scenario?.intro ?? 'Eight messages are waiting.'}
+                </p>
                 <section className="memo">
                   <div className="person">
                     <Avatar name={daniel} />
                     <div>
                       <strong>{daniel}</strong>
-                      <small>Managing Director · 09:00</small>
+                      <small>Managing Director · {opening}</small>
                     </div>
                   </div>
-                  {brief}
+                  {scenario?.brief ?? brief}
                 </section>
                 <div className="guide">
                   {tools.map(([name, Icon], i) => (
@@ -479,15 +631,19 @@ export function Desk() {
                       <Icon />
                       <div>
                         <strong>{name}</strong>
-                        {
-                          [
-                            'Reply, forward or flag',
-                            'Check Daniel’s availability',
-                            'Check documents and diary',
-                            'Consult guidance or jot reminders',
-                            'Send a status update',
-                          ][i]
-                        }
+                        {scenario
+                          ? [
+                              scenario.guide,
+                              'Consult guidance or jot reminders',
+                              'Send a status update',
+                            ][i]
+                          : [
+                              'Reply, forward or flag',
+                              'Check Daniel’s availability',
+                              'Check documents and diary',
+                              'Consult guidance or jot reminders',
+                              'Send a status update',
+                            ][i]}
                       </div>
                     </div>
                   ))}
@@ -498,84 +654,142 @@ export function Desk() {
                   your work before submitting.
                 </p>
                 <div className="row">
-                  {next('Welcome', 'Back')}
+                  {index ? (
+                    <button onClick={() => go(index - 1)}>
+                      Previous mission
+                    </button>
+                  ) : (
+                    next('Welcome', 'Back')
+                  )}
                   {next('Work', 'Start practice')}
                 </div>
-                <small>No practice cutoff · No external messages</small>
+                <small>
+                  {durations[index]} min suggested · Illustrative timer only ·
+                  No cutoff
+                </small>
               </>
             ) : s.page === 'Review' ? (
               <>
-                <p>
-                  {s.read.length} read · {unread.length} unread ·{' '}
-                  {s.sent.length} sent
-                </p>
-                <section className="ledger">
-                  <h2>Recorded actions</h2>
-                  {(['Reply', 'Forward', 'Update'] as const).map((kind, i) => {
-                    const items = s.sent.filter((x) => x.kind === kind)
-                    return (
-                      <details key={kind}>
-                        <summary>
-                          {['Replies', 'Forwards', 'Updates to Daniel'][i]}{' '}
-                          <b>{items.length}</b>
-                        </summary>
-                        {items.length
-                          ? items.map((x, k) => (
-                              <p key={k}>
-                                <strong>
-                                  {x.time} · {x.to}
-                                </strong>
-                                {x.id >= 0 && mail[x.id].subject}
-                                {'\n'}
-                                {x.text}
-                              </p>
-                            ))
-                          : 'None sent'}
+                {scenario ? (
+                  <>
+                    <Activity items={practice.history} />
+                    <section className="ledger">
+                      <h2>Updates to Daniel · {updates.length}</h2>
+                      {updates.map((x, i) => (
+                        <p key={i}>
+                          {x.topic && <strong>{x.topic}</strong>}
+                          {x.text}
+                        </p>
+                      ))}
+                      <details>
+                        <summary>Private notes</summary>
+                        <p>{s.notes || 'No notes'}</p>
                       </details>
-                    )
-                  })}
-                  <details>
-                    <summary>
-                      Files opened <b>{s.viewed?.length ?? 0}</b>
-                    </summary>
-                    {s.viewed?.join(' · ') || 'None'}
-                  </details>
-                  <details>
-                    <summary>
-                      Private notes{' '}
-                      <b>{s.notes.trim() ? 'Recorded' : 'Empty'}</b>
-                    </summary>
-                    <p>{s.notes || 'No notes'}</p>
-                  </details>
-                </section>
-                <section className="ledger">
-                  <h2>Unread and flagged</h2>
-                  <details>
-                    <summary>
-                      Flagged messages <b>{s.flags.length}</b>
-                    </summary>
-                    {s.flags.map((i) => mail[i].subject).join(' · ') || 'None'}
-                  </details>
-                  <details>
-                    <summary>
-                      Unread messages <b>{unread.length}</b>
-                    </summary>
-                    {unread.map((i) => mail[i].subject).join(' · ') || 'None'}
-                  </details>
-                </section>
-                <section className="pending">
-                  <h2>
-                    {drafts.length} unsent{' '}
-                    {drafts.length === 1 ? 'draft' : 'drafts'}
-                  </h2>
-                  {!drafts.length && <p>No drafts waiting to be sent.</p>}
-                  {drafts.map((i) => (
-                    <p key={i}>
-                      {+i === -1 ? 'Daniel' : mail[+i].subject} ·{' '}
-                      {s.drafts[i].kind}
+                    </section>
+                    <section className="pending">
+                      <h2>Unsent work · {pending.length + drafts.length}</h2>
+                      {pending.map(([k, v]) => (
+                        <p key={k}>
+                          {k.startsWith('draft:note')
+                            ? 'Project note'
+                            : k.slice(6)}{' '}
+                          · {v}
+                        </p>
+                      ))}
+                      {drafts.length > 0 && <p>Update to Daniel</p>}
+                      {Object.entries(practice.fields)
+                        .filter(([k, v]) => k.startsWith('track') && v)
+                        .map(([k]) => (
+                          <p key={k}>
+                            Follow-up open · Request {Number(k.slice(5)) + 1}
+                          </p>
+                        ))}
+                    </section>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      {s.read.length} read · {unread.length} unread ·{' '}
+                      {s.sent.length} sent
                     </p>
-                  ))}
-                </section>
+                    <section className="ledger">
+                      <h2>Recorded actions</h2>
+                      {(['Reply', 'Forward', 'Update'] as const).map(
+                        (kind, i) => {
+                          const items = s.sent.filter((x) => x.kind === kind)
+                          return (
+                            <details key={kind}>
+                              <summary>
+                                {
+                                  ['Replies', 'Forwards', 'Updates to Daniel'][
+                                    i
+                                  ]
+                                }{' '}
+                                <b>{items.length}</b>
+                              </summary>
+                              {items.length
+                                ? items.map((x, k) => (
+                                    <p key={k}>
+                                      <strong>
+                                        {x.time} · {x.to}
+                                      </strong>
+                                      {x.id >= 0 && mail[x.id].subject}
+                                      {'\n'}
+                                      {x.topic && <strong>{x.topic}</strong>}
+                                      {x.text}
+                                    </p>
+                                  ))
+                                : 'None sent'}
+                            </details>
+                          )
+                        },
+                      )}
+                      <details>
+                        <summary>
+                          Files opened <b>{s.viewed?.length ?? 0}</b>
+                        </summary>
+                        {s.viewed?.join(' · ') || 'None'}
+                      </details>
+                      <details>
+                        <summary>
+                          Private notes{' '}
+                          <b>{s.notes.trim() ? 'Recorded' : 'Empty'}</b>
+                        </summary>
+                        <p>{s.notes || 'No notes'}</p>
+                      </details>
+                    </section>
+                    <section className="ledger">
+                      <h2>Unread and flagged</h2>
+                      <details>
+                        <summary>
+                          Flagged messages <b>{s.flags.length}</b>
+                        </summary>
+                        {s.flags.map((i) => mail[i].subject).join(' · ') ||
+                          'None'}
+                      </details>
+                      <details>
+                        <summary>
+                          Unread messages <b>{unread.length}</b>
+                        </summary>
+                        {unread.map((i) => mail[i].subject).join(' · ') ||
+                          'None'}
+                      </details>
+                    </section>
+                    <section className="pending">
+                      <h2>
+                        {drafts.length} unsent{' '}
+                        {drafts.length === 1 ? 'draft' : 'drafts'}
+                      </h2>
+                      {!drafts.length && <p>No drafts waiting to be sent.</p>}
+                      {drafts.map((i) => (
+                        <p key={i}>
+                          {+i === -1 ? 'Daniel' : mail[+i].subject} ·{' '}
+                          {s.drafts[i].kind}
+                        </p>
+                      ))}
+                    </section>
+                  </>
+                )}
                 <small>
                   {storage}. Choose Back to work to make changes. Once you
                   confirm, you cannot reopen this run. Drafts will stay unsent.
@@ -588,18 +802,25 @@ export function Desk() {
               <>
                 <CheckCheck className="done" />
                 <p>
-                  The Busy Inbox · {s.read.length} messages read,{' '}
-                  {s.sent.length} sent, including {updates.length} updates to
-                  Daniel.
+                  {title} ·{' '}
+                  {scenario
+                    ? practice.history.length + ' activity entries'
+                    : s.read.length + ' messages read'}{' '}
+                  · {updates.length} updates to Daniel.
                 </p>
                 <p>
-                  Your practice ends here. No work was graded or sent outside
-                  this tab.
+                  Practice only. Nothing was graded or sent outside this tab.
                 </p>
-                <p>
-                  Mission 2 is unavailable in this prototype. Restarting clears
-                  this practice run.
-                </p>
+                {index < 4 ? (
+                  <button className="primary" onClick={() => go(index + 1)}>
+                    Next · {missions[index + 1]}
+                  </button>
+                ) : (
+                  <p>
+                    This is the final mission. Owner preview lets you return to
+                    any mission.
+                  </p>
+                )}
                 <strong>Pilot result — not a certification.</strong>
                 <button className="outline" onClick={() => ask('reset')}>
                   Restart practice
@@ -616,7 +837,7 @@ export function Desk() {
                   {storage}
                 </span>
                 {notice && <span>{notice}</span>}
-                {s.arrived && !s.read.includes(8) && (
+                {!scenario && s.arrived && !s.read.includes(8) && (
                   <button onClick={() => view(8)}>
                     New mail · Nadia Cole · {s.eventTime ?? mail[8].time} ·
                     Friday room hold →
@@ -627,9 +848,9 @@ export function Desk() {
                 {tools.map(([name, Icon]) => (
                   <button
                     key={name}
-                    aria-current={name === 'Inbox' ? 'page' : undefined}
+                    aria-current={name === tools[0][0] ? 'page' : undefined}
                     onClick={() => {
-                      if (name === 'Inbox') {
+                      if (name === tools[0][0]) {
                         show(false)
                         return
                       }
@@ -649,156 +870,188 @@ export function Desk() {
                     {name}
                   </button>
                 ))}
-                <span>Tuesday · {stamp} WAT</span>
+                <span>
+                  {day} · {stamp} WAT
+                </span>
               </nav>
             </div>
             <div className={'panes ' + (panel ? '' : 'wide')}>
-              <section
-                aria-label="Messages"
-                className={'list ' + (reading ? 'hide' : '')}
-              >
-                <div className="row">
-                  <h1 ref={!reading ? heading : null} tabIndex={-1}>
-                    Inbox
-                  </h1>
-                  <small>{unread.length} unread</small>
-                </div>
-                <label className="search">
-                  <Search />
-                  <input
-                    aria-label="Search mail"
-                    placeholder="Search mail"
-                    value={query}
-                    onChange={(e) => search(e.target.value)}
-                  />
-                </label>
-                <div className="filters">
-                  {['All', 'Unread', 'Flagged', 'Drafts'].map((n) => (
-                    <button
-                      aria-pressed={filter === n}
-                      key={n}
-                      onClick={() => filterBy(n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-                {!list.length && <p>No matching messages.</p>}
-                {list.map((i) => (
-                  <button
-                    className="mail"
-                    key={i}
-                    data-unread={unread.includes(i)}
-                    onClick={() => view(i)}
-                  >
-                    <Avatar name={mail[i].from} />
-                    <span>
-                      <span className="row">
-                        <strong>{mail[i].from}</strong>
-                        <small>
-                          {i === 8
-                            ? (s.eventTime ?? mail[i].time)
-                            : mail[i].time}
-                        </small>
-                      </span>
-                      <span className="subject">{mail[i].subject}</span>
-                      <span className="snippet">
-                        {mail[i].body.split('\n\n')[1] ?? mail[i].body}
-                      </span>
-                      <small>
-                        {unread.includes(i) && (
-                          <span aria-label="Unread" className="dot">
-                            ●
-                          </span>
-                        )}
-                        {s.flags.includes(i) && 'Flagged  '}
-                        {s.drafts[i]
-                          ? 'Draft  '
-                          : s.sent.some((x) => x.id === i) && 'Sent  '}
-                        {mail[i].file && <Paperclip aria-label="Attachment" />}
-                      </small>
-                    </span>
-                  </button>
-                ))}
-              </section>
-              <article
-                key={id}
-                className={'reader ' + (!reading ? 'hide' : '')}
-              >
-                <button className="back" onClick={() => show(false)}>
-                  <ArrowLeft />
-                  Inbox
-                </button>
-                <div className="row">
-                  <h2 tabIndex={-1} ref={reading ? heading : null}>
-                    {m.subject}
+              {scenario ? (
+                <article className="bench">
+                  <h2 ref={heading} tabIndex={-1} className="sr">
+                    {title}
                   </h2>
-                  <button
-                    aria-label="Flag email"
-                    aria-pressed={flagged}
-                    onClick={() =>
-                      change({
-                        flags: flagged
-                          ? s.flags.filter((x) => x !== id)
-                          : [...s.flags, id],
-                      })
-                    }
+                  {practice.changed && (
+                    <div className="development" role="status">
+                      {event}
+                    </div>
+                  )}
+                  {practice.history.length > 0 && (
+                    <details className="receipt">
+                      <summary aria-live="polite">
+                        {practice.history.at(-1)}
+                      </summary>
+                      <Activity items={practice.history} />
+                    </details>
+                  )}
+                  <scenario.Tool state={practice} patch={patch} />
+                </article>
+              ) : (
+                <>
+                  <section
+                    aria-label="Messages"
+                    className={'list ' + (reading ? 'hide' : '')}
                   >
-                    {flagged ? 'Flagged' : 'Flag'}{' '}
-                    <Flag fill={flagged ? 'currentColor' : 'none'} />
-                  </button>
-                </div>
-                <div className="person">
-                  <Avatar name={m.from} />
-                  <div>
-                    <strong>{m.from}</strong>
-                    <small>{m.org} · To Daniel</small>
-                  </div>
-                  <small>{id === 8 ? (s.eventTime ?? m.time) : m.time}</small>
-                </div>
-                <p>{m.body}</p>
-                {m.file && (
-                  <button
-                    className="outline"
-                    onClick={() => m.file && inspect(m.file)}
+                    <div className="row">
+                      <h1 ref={!reading ? heading : null} tabIndex={-1}>
+                        Inbox
+                      </h1>
+                      <small>{unread.length} unread</small>
+                    </div>
+                    <label className="search">
+                      <Search />
+                      <input
+                        aria-label="Search mail"
+                        placeholder="Search mail"
+                        value={query}
+                        onChange={(e) => search(e.target.value)}
+                      />
+                    </label>
+                    <div className="filters">
+                      {['All', 'Unread', 'Flagged', 'Drafts'].map((n) => (
+                        <button
+                          aria-pressed={filter === n}
+                          key={n}
+                          onClick={() => filterBy(n)}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                    {!list.length && <p>No matching messages.</p>}
+                    {list.map((i) => (
+                      <button
+                        className="mail"
+                        key={i}
+                        data-unread={unread.includes(i)}
+                        onClick={() => view(i)}
+                      >
+                        <Avatar name={mail[i].from} />
+                        <span>
+                          <span className="row">
+                            <strong>{mail[i].from}</strong>
+                            <small>
+                              {i === 8
+                                ? (s.eventTime ?? mail[i].time)
+                                : mail[i].time}
+                            </small>
+                          </span>
+                          <span className="subject">{mail[i].subject}</span>
+                          <span className="snippet">
+                            {mail[i].body.split('\n\n')[1] ?? mail[i].body}
+                          </span>
+                          <small>
+                            {unread.includes(i) && (
+                              <span aria-label="Unread" className="dot">
+                                ●
+                              </span>
+                            )}
+                            {s.flags.includes(i) && 'Flagged  '}
+                            {s.drafts[i]
+                              ? 'Draft  '
+                              : s.sent.some((x) => x.id === i) && 'Sent  '}
+                            {mail[i].file && (
+                              <Paperclip aria-label="Attachment" />
+                            )}
+                          </small>
+                        </span>
+                      </button>
+                    ))}
+                  </section>
+                  <article
+                    key={id}
+                    className={'reader ' + (!reading ? 'hide' : '')}
                   >
-                    <Paperclip />
-                    {m.file}
-                  </button>
-                )}
-                {s.sent
-                  .filter((x) => x.id === id)
-                  .map((x, i) => (
-                    <p className="out" key={i}>
-                      <strong>
-                        {x.time} · {x.kind} sent to {x.to}
-                      </strong>
-                      {x.text}
-                    </p>
-                  ))}
-                {composer(id) ?? (
-                  <div className="actions">
-                    <button
-                      className="primary"
-                      onClick={() =>
-                        draft(id, { kind: 'Reply', to: m.from, text: '' })
-                      }
-                    >
-                      <Reply />
-                      Reply
+                    <button className="back" onClick={() => show(false)}>
+                      <ArrowLeft />
+                      Inbox
                     </button>
-                    <button
-                      className="outline"
-                      onClick={() =>
-                        draft(id, { kind: 'Forward', to: '', text: '' })
-                      }
-                    >
-                      <Forward />
-                      Forward
-                    </button>
-                  </div>
-                )}
-              </article>
+                    <div className="row">
+                      <h2 tabIndex={-1} ref={reading ? heading : null}>
+                        {m.subject}
+                      </h2>
+                      <button
+                        aria-label="Flag email"
+                        aria-pressed={flagged}
+                        onClickCapture={() => intent('flag', id, !flagged)}
+                        onClick={() =>
+                          change({
+                            flags: flagged
+                              ? s.flags.filter((x) => x !== id)
+                              : [...s.flags, id],
+                          })
+                        }
+                      >
+                        {flagged ? 'Flagged' : 'Flag'}{' '}
+                        <Flag fill={flagged ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
+                    <div className="person">
+                      <Avatar name={m.from} />
+                      <div>
+                        <strong>{m.from}</strong>
+                        <small>{m.org} · To Daniel</small>
+                      </div>
+                      <small>
+                        {id === 8 ? (s.eventTime ?? m.time) : m.time}
+                      </small>
+                    </div>
+                    <p>{m.body}</p>
+                    {m.file && (
+                      <button
+                        className="outline"
+                        onClick={() => m.file && inspect(m.file)}
+                      >
+                        <Paperclip />
+                        {m.file}
+                      </button>
+                    )}
+                    {s.sent
+                      .filter((x) => x.id === id)
+                      .map((x, i) => (
+                        <p className="out" key={i}>
+                          <strong>
+                            {x.time} · {x.kind} sent to {x.to}
+                          </strong>
+                          {x.topic && <strong>{x.topic}</strong>}
+                          {x.text}
+                        </p>
+                      ))}
+                    {composer(id) ?? (
+                      <div className="actions">
+                        <button
+                          className="primary"
+                          onClick={() =>
+                            draft(id, { kind: 'Reply', to: m.from, text: '' })
+                          }
+                        >
+                          <Reply />
+                          Reply
+                        </button>
+                        <button
+                          className="outline"
+                          onClick={() =>
+                            draft(id, { kind: 'Forward', to: '', text: '' })
+                          }
+                        >
+                          <Forward />
+                          Forward
+                        </button>
+                      </div>
+                    )}
+                  </article>
+                </>
+              )}
               {panel && desktop && overlay !== 'Daniel' && (
                 <aside>
                   <button
@@ -820,12 +1073,47 @@ export function Desk() {
           title={overlay === 'Daniel' ? 'Executive messages' : overlay}
           close={() => showTool(undefined)}
         >
-          {overlay === 'Daniel' ? (
+          {overlay === 'Owner preview' ? (
+            <>
+              <p>
+                Local prototype · Switching pauses the current mission. Each
+                mission keeps its own work in this tab.
+              </p>
+              {missions.map((n, i) => (
+                <button
+                  key={n}
+                  className="file"
+                  onClick={() => {
+                    showTool(undefined)
+                    if (i !== index) go(i)
+                  }}
+                >
+                  {i + 1}. {n}
+                  {i === index ? ' · Current' : ''}
+                </button>
+              ))}
+              <button
+                className="outline"
+                onClick={() => {
+                  showTool(undefined)
+                  ask('reset')
+                }}
+              >
+                Reset current mission
+              </button>
+            </>
+          ) : overlay === 'Daniel' ? (
             executive
           ) : overlay === 'Calendar' ? (
             <Calendar />
           ) : overlay === 'Notes' ? (
-            <Notes storage={storage}>{notes}</Notes>
+            <Notes
+              handover={s.handover}
+              policy={scenario?.policy}
+              storage={storage}
+            >
+              {notes}
+            </Notes>
           ) : (
             <>
               <small>Northstar Advisory · Reference library</small>
@@ -844,7 +1132,7 @@ export function Desk() {
                           'Venue · Workshop arrangements',
                           'Invitation · Printer’s copy',
                           'Team contacts and permissions',
-                          'Tuesday · Lagos time',
+                          '{day} · Lagos time',
                         ][i]
                       }
                     </small>
@@ -875,7 +1163,7 @@ export function Desk() {
           <p>
             {modal === 'submit'
               ? 'This closes your practice run permanently. You cannot edit your work or send remaining drafts afterward. No assessment will be submitted.'
-              : 'Your local messages and notes will be cleared.'}
+              : 'Only this mission’s local work will be cleared.'}
           </p>
           <div className="row">
             <button onClick={() => ask(undefined)}>Cancel</button>
@@ -883,10 +1171,15 @@ export function Desk() {
               className="primary"
               onClick={() => {
                 ask(undefined)
+                if (modal === 'submit') intent('submit', index + 1)
                 if (modal === 'submit')
                   change({ page: 'End', started: 0, elapsed })
                 else {
-                  set(initial)
+                  set(() =>
+                    index
+                      ? { ...initial, page: 'Brief', handover: s.handover }
+                      : initial,
+                  )
                   toggle(true)
                   showTool(undefined)
                   show(false)

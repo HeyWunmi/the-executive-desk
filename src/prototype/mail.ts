@@ -2,7 +2,7 @@ import { diaryText } from './diary'
 export const missions = [
   'The Busy Inbox',
   'Everyone Is Busy',
-  'The Project Deadline',
+  'Project Deadline',
   'Handle It Professionally',
   'Plans Have Changed',
 ]
