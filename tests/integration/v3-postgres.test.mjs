@@ -75,6 +75,9 @@ before(
         'Refusing a nonempty assessment database; recreate the disposable container/database.',
       )
     await admin.query(bootstrap)
+    await admin.query(
+      'alter table auth.users add column email text,add column email_confirmed_at timestamptz,add column deleted_at timestamptz,add column banned_until timestamptz,add column is_anonymous boolean default false',
+    )
     const files = (await readdir(migrations))
       .filter((x) => x.endsWith('.sql'))
       .sort()
@@ -4223,5 +4226,123 @@ test(
     const { run } = await import('./northstar.mjs')
     for (const n of [841, 842, 843]) await invite(n)
     await run((n, op, data, digest) => step(service, n, op, data, digest), uid)
+  },
+)
+
+async function betaAccount(n, verified = true) {
+  await admin.query(
+    "insert into auth.users(id,raw_user_meta_data,email,email_confirmed_at,is_anonymous) values($1,'{}',$2,case when $3 then now() end,false)",
+    [uid(n), n + '@example.invalid', verified],
+  )
+}
+function betaStep(n, op, data, digest = digest110) {
+  return value(service, 'select public.beta_step($1,$2,$3,$4) result', [
+    uid(n),
+    digest,
+    op,
+    data,
+  ])
+}
+function betaLimit(scope, key) {
+  return value(service, 'select public.beta_limit($1,$2) result', [scope, key])
+}
+test('Northstar beta closed gate, verification, quotas, concurrent starts and isolation', async () => {
+  await betaAccount(850)
+  await betaAccount(851, false)
+  await assert.rejects(betaStep(850, 'load', {}))
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    const c = await client(850, role)
+    for (const table of ['beta_log', 'beta_run', 'beta_gate', 'beta_limits'])
+      await assert.rejects(
+        c.query('select * from assessment_private.' + table),
+        { code: '42501' },
+      )
+    if (role !== 'service_role')
+      for (const fn of [
+        'beta_step(null,null,null,null)',
+        "beta_limit('signup','x')",
+      ])
+        await assert.rejects(c.query('select ' + fn), { code: '42501' })
+  }
+  await admin.query('update assessment_private.beta_gate set enabled=true')
+  await assert.rejects(betaStep(851, 'load', {}), /Verified beta/)
+  await admin.query(
+    'update auth.users set email_confirmed_at=now(),is_anonymous=true where id=$1',
+    [uid(851)],
+  )
+  await assert.rejects(betaStep(851, 'load', {}))
+  await admin.query('update auth.users set is_anonymous=false where id=$1', [
+    uid(851),
+  ])
+  const payload = {
+    revision: 0,
+    mission: 1,
+    request: randomUUID(),
+    draft: { notes: 'private' },
+    events: [],
+  }
+  const second = await client(0, 'service_role')
+  const race = await Promise.allSettled([
+    betaStep(850, 'start', payload),
+    value(second, "select beta_step($1,$2,'start',$3) result", [
+      uid(850),
+      digest110,
+      { ...payload, request: randomUUID() },
+    ]),
+  ])
+  assert.equal(race.filter((x) => x.status === 'fulfilled').length, 1)
+  assert.equal((await betaStep(850, 'load', {})).revision, 1)
+  assert.equal(
+    (await betaStep(851, 'load', { actor: uid(850) })).draft,
+    undefined,
+  )
+  for (let i = 0; i < 6; i++)
+    assert.equal(await betaLimit('signup', 'a'.repeat(64)), i < 5)
+  assert.equal(await betaLimit('fake', 'a'.repeat(64)), false)
+  await admin.query(
+    "update auth.users set banned_until=now()+interval '1 hour' where id=$1",
+    [uid(850)],
+  )
+  await assert.rejects(betaStep(850, 'load', {}))
+  await admin.query('update assessment_private.beta_gate set enabled=false')
+})
+test(
+  'Northstar beta self registration through feedback',
+  { skip: !process.env.BETA_WORKER, timeout: 180000 },
+  async () => {
+    await admin.query('update assessment_private.beta_gate set enabled=true')
+    const { run } = await import('./northstar.mjs')
+    await betaAccount(863)
+    await run(betaStep, uid, {
+      limit: betaLimit,
+      join: (n) => betaAccount(n, false),
+      confirm: (n) =>
+        admin.query(
+          'update auth.users set email_confirmed_at=now() where id=$1',
+          [uid(n)],
+        ),
+    })
+    for (const n of [861, 862, 863]) {
+      assert.equal(
+        (
+          await betaStep(
+            n,
+            'load',
+            {},
+            n === 863
+              ? '6'.repeat(64)
+              : '676f84c8eb720253b19191054f2e641b765b615f5af22b11385b66a9218b9a36',
+          )
+        ).reviews.length,
+        5,
+      )
+      await assert.rejects(
+        betaStep(n, 'start', {
+          revision: 0,
+          mission: 1,
+          request: randomUUID(),
+        }),
+      )
+    }
   },
 )

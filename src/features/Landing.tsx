@@ -1,3 +1,4 @@
+import { beta } from '../lib/beta'
 import { Link } from 'react-router-dom'
 import {
   ArrowDown,
@@ -53,7 +54,12 @@ export function Landing() {
             </div>
             <div className="hero-notes">
               <span>
-                <Check size={15} /> Two free assessment attempts
+                <Check size={15} />{' '}
+                {beta ? (
+                  'One attempt per verified account'
+                ) : (
+                  <>Two free assessment attempts</>
+                )}
               </span>
               <span>
                 <Check size={15} /> Go at your own pace
@@ -133,11 +139,21 @@ export function Landing() {
             <article>
               <h3>Build meaningful evidence</h3>
               <p>
-                Your actions will form the basis of competency assessment, with
-                verifiable certificates only after passing.
+                {beta ? (
+                  'Get a provisional review based on the decisions you make.'
+                ) : (
+                  <>
+                    Your actions will form the basis of competency assessment,
+                    with verifiable certificates only after passing.
+                  </>
+                )}
               </p>
               <p className="feature-status">
-                Assessment and certificates are not yet available.
+                {beta ? (
+                  'Beta Assessment — Not a Certification'
+                ) : (
+                  <>Assessment and certificates are not yet available.</>
+                )}
               </p>
             </article>
           </div>
@@ -150,9 +166,15 @@ export function Landing() {
               to <em>“here’s how.”</em>
             </h2>
             <p>
-              Your first two full-assessment attempts are free. The experience
-              is self-paced, with a proposed 180-minute cumulative active-time
-              allowance.
+              {beta ? (
+                'Verify your email and start one 110-minute assessment. You can pause between tasks and return to saved work.'
+              ) : (
+                <>
+                  Your first two full-assessment attempts are free. The
+                  experience is self-paced, with a proposed 180-minute
+                  cumulative active-time allowance.
+                </>
+              )}
             </p>
             <Link className="text-link" to="/workspace">
               Enter your workspace <ArrowRight size={17} />
@@ -184,8 +206,14 @@ export function Landing() {
               <div>
                 <h3>Let your work speak</h3>
                 <p>
-                  Build evidence of your competencies. Assessment and review
-                  arrive in a later phase.
+                  {beta ? (
+                    'Review your results and practical suggestions for improvement.'
+                  ) : (
+                    <>
+                      Build evidence of your competencies. Assessment and review
+                      arrive in a later phase.
+                    </>
+                  )}
                 </p>
               </div>
             </li>

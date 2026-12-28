@@ -1,3 +1,5 @@
+import { beta, betaLabel } from '../../lib/beta'
+import { Challenge, token } from './Challenge'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -13,6 +15,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const destination = safeDestination(params.get('next'))
+  const [generation, renew] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -28,6 +31,32 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       const password = String(form.get('password'))
       if (register && password.length < MIN_PASSWORD_LENGTH)
         throw new Error(PASSWORD_LENGTH_MESSAGE)
+      const options = token(form)
+      if (register && beta) {
+        const response = await fetch('/api/northstar', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Northstar': 'signup',
+          },
+          body: JSON.stringify({
+            email,
+            password,
+            name: String(form.get('name')).trim(),
+            captcha: options.captchaToken,
+          }),
+        })
+        if (response.status === 429)
+          throw Error('Too many requests. Please try again in 15 minutes.')
+        if (!response.ok || !(await response.json()).confirm)
+          throw Error(
+            'Registration could not be confirmed. Check your details and try again.',
+          )
+        setMessage(
+          'Check your email to verify your address. Then sign in to start your assessment.',
+        )
+        return
+      }
       const result = register
         ? await supabase.auth.signUp({
             email,
@@ -37,7 +66,11 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(destination)}`,
             },
           })
-        : await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signInWithPassword({
+            email,
+            password,
+            ...(beta ? { options } : {}),
+          })
       if (result.error) throw result.error
       if (result.data.session) navigate(destination, { replace: true })
       else
@@ -52,6 +85,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       )
     } finally {
       setBusy(false)
+      renew((x) => x + 1)
     }
   }
   if (loading)
@@ -88,9 +122,11 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           <p className="eyebrow">THE EXECUTIVE DESK</p>
           <h1>{register ? 'Take your seat.' : 'Welcome back.'}</h1>
           <p>
-            {register
-              ? 'Create your candidate account. Your first two full-assessment attempts are free.'
-              : 'Sign in to your candidate workspace.'}
+            {beta
+              ? betaLabel + ' · One attempt per verified account.'
+              : register
+                ? 'Create your candidate account. Your first two full-assessment attempts are free.'
+                : 'Sign in to your candidate workspace.'}
           </p>
           {!authConfigured && (
             <div className="notice" role="status">
@@ -137,6 +173,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 <span className="small">{PASSWORD_LENGTH_MESSAGE}</span>
               )}
             </label>
+            <Challenge key={generation} />
             {error && (
               <p className="error" role="alert">
                 {error}
