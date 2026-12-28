@@ -1,3 +1,4 @@
+import { beta, betaLabel } from '../lib/beta'
 import { createRoot } from 'react-dom/client'
 import { supabase } from '../lib/supabase'
 import { Desk, type Tour } from './Desk'
@@ -22,7 +23,7 @@ const login = () => location.replace('/login?next=/workspace/northstar')
 function stop() {
   root.render(
     <main role="alert">
-      Unable to confirm this session. Another tab, a time limit or an invitation
+      Unable to confirm this session. Another tab, a time limit or an account
       restriction may apply. Only confirmed work is saved.{' '}
       <button onClick={() => location.reload()}>Reload saved work</button>
     </main>,
@@ -31,7 +32,7 @@ function stop() {
 async function connect() {
   if (
     !supabase ||
-    import.meta.env.VITE_NORTHSTAR !== 'staging' ||
+    (!beta && import.meta.env.VITE_NORTHSTAR !== 'staging') ||
     import.meta.env.VITE_SUPABASE_URL !==
       'https://rmrxjlmwjtlxaqvdsdjb.supabase.co'
   )
@@ -63,6 +64,11 @@ async function connect() {
         body: JSON.stringify({ ...body, request }),
         signal: AbortSignal.timeout(15000),
       }).catch(() => null)
+      if (r?.status === 429) {
+        render('Saving paused by request limit. Keep this tab open.')
+        await new Promise((r) => setTimeout(r, 60000))
+        continue
+      }
       if (!r || r.status >= 500) {
         render('Connection interrupted · retrying. Keep this tab open.')
         await new Promise((r) => setTimeout(r, 2000))
@@ -85,6 +91,7 @@ async function connect() {
     root.render(
       <main className="desk">
         <article className="sheet">
+          {beta && <strong>{betaLabel}</strong>}
           <h1>
             Provisional review · {rows.reduce((n, x) => n + x.score, 0) / 5}%
           </h1>

@@ -1,3 +1,4 @@
+import { Challenge, token } from './Challenge'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
@@ -47,6 +48,7 @@ export function EmailActionPage({
   kind: 'forgot' | 'verify' | 'reset'
 }) {
   const { session, loading } = useAuth()
+  const [generation, renew] = useState(0)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -91,10 +93,12 @@ export function EmailActionPage({
                 type: 'signup',
                 email,
                 options: {
+                  ...token(data),
                   emailRedirectTo: `${window.location.origin}/auth/callback`,
                 },
               })
             : await supabase.auth.resetPasswordForEmail(email, {
+                ...token(data),
                 redirectTo: `${window.location.origin}/reset-password`,
               })
         if (failure) throw failure
@@ -110,6 +114,7 @@ export function EmailActionPage({
       )
     } finally {
       setBusy(false)
+      renew((x) => x + 1)
     }
   }
   return (
@@ -175,6 +180,7 @@ export function EmailActionPage({
                 />
               </label>
             )}
+            {!reset && <Challenge key={generation} />}
             <button
               className="button primary"
               disabled={busy || !authConfigured}

@@ -1,3 +1,4 @@
+import { beta, betaLabel } from '../../lib/beta'
 import { AssessmentProgress } from '../assessment/Progress'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams, useLocation } from 'react-router-dom'
@@ -52,17 +53,19 @@ export function Workspace() {
         <Brand />
         <div className="sidebar-label">YOUR WORKPLACE</div>
         <nav id="workspace-navigation" aria-label="Workspace">
-          {navigation.map(([label, path, Icon]) => (
-            <NavLink
-              end={path === ''}
-              to={`/workspace${toolPath(path)}`}
-              key={label}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={19} />
-              {label}
-            </NavLink>
-          ))}
+          {navigation
+            .filter(([, path]) => !beta || !path || path === '/profile')
+            .map(([label, path, Icon]) => (
+              <NavLink
+                end={path === ''}
+                to={`/workspace${toolPath(path)}`}
+                key={label}
+                onClick={() => setOpen(false)}
+              >
+                <Icon size={19} />
+                {label}
+              </NavLink>
+            ))}
         </nav>
         <div className="sidebar-bottom">
           <span className="avatar">DO</span>
@@ -87,6 +90,19 @@ export function Workspace() {
   )
 }
 export function Dashboard() {
+  if (beta)
+    return (
+      <section className="welcome-card">
+        <div>
+          <h1>{betaLabel}</h1>
+          <p>Five missions · 110 minutes · One attempt per verified account.</p>
+          <p>Return here to resume saved work or view your feedback.</p>
+          <a className="button primary" href="/workspace/northstar">
+            Start Assessment or resume
+          </a>
+        </div>
+      </section>
+    )
   if (import.meta.env.VITE_NORTHSTAR === 'staging')
     return (
       <section className="welcome-card">

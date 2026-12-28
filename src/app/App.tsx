@@ -1,3 +1,4 @@
+import { beta } from '../lib/beta'
 import { TravelDesk } from '../features/assessment/v3/Travel'
 import { ProjectBoard, Documents } from '../features/assessment/v3/Project'
 import { RuntimeBoundary } from '../features/assessment/v3/RuntimeBoundary'
@@ -14,7 +15,7 @@ import { Orientation } from '../features/assessment/Orientation'
 import { Results } from '../features/assessment/Results'
 import { Assessment } from '../features/assessment/Assessment'
 import { useEffect } from 'react'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Link, Route, Routes, useLocation } from 'react-router-dom'
 import { Landing } from '../features/Landing'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 import { AuthCallback, EmailActionPage } from '../features/auth/RecoveryPages'
@@ -78,78 +79,88 @@ export function App() {
             <Route
               index
               element={
-                <RuntimeBoundary>
+                beta ? (
                   <Dashboard />
-                </RuntimeBoundary>
-              }
-            />
-            <Route
-              path="v3"
-              element={
-                <SessionProvider>
-                  <WorkplaceShell />
-                </SessionProvider>
-              }
-            >
-              <Route index element={<V3Inbox />} />
-              <Route path="inbox" element={<V3Inbox />} />
-              <Route path="calendar" element={<V3Calendar />} />
-              <Route path="references" element={<References />} />
-              <Route path="followups" element={<Followups />} />
-              <Route path="sent" element={<Sent />} />
-              <Route path="project" element={<ProjectBoard />} />
-              <Route path="documents" element={<Documents />} />
-              <Route path="travel" element={<TravelDesk />} />
-            </Route>
-            <Route path="onboarding" element={<Onboarding />} />
-            <Route path="orientation" element={<Orientation />} />
-            {['calendar', 'chat', 'documents'].map((tool) => (
-              <Route
-                key={tool}
-                path={tool}
-                element={
+                ) : (
                   <RuntimeBoundary>
-                    <Assessment />
+                    <Dashboard />
                   </RuntimeBoundary>
-                }
-              />
-            ))}
-            {/* Results aggregates retained legacy and V3 histories; it must not
-                redirect to the latest attempt's workplace runtime. */}
-            <Route path="results" element={<Results />} />
-            <Route
-              path="inbox"
-              element={
-                <RuntimeBoundary>
-                  <Assessment />
-                </RuntimeBoundary>
-              }
-            />
-            <Route
-              path="tasks"
-              element={
-                <RuntimeBoundary>
-                  <Assessment tasksOnly />
-                </RuntimeBoundary>
-              }
-            />
-            <Route
-              path="missions/1"
-              element={
-                <RuntimeBoundary>
-                  <Assessment />
-                </RuntimeBoundary>
+                )
               }
             />
             <Route path="profile" element={<Profile />} />
-            <Route
-              path="missions/:missionId"
-              element={
-                <RuntimeBoundary>
-                  <Assessment />
-                </RuntimeBoundary>
-              }
-            />
+            {beta ? (
+              <Route path="*" element={<Navigate replace to="/workspace" />} />
+            ) : (
+              <>
+                <Route
+                  path="v3"
+                  element={
+                    <SessionProvider>
+                      <WorkplaceShell />
+                    </SessionProvider>
+                  }
+                >
+                  <Route index element={<V3Inbox />} />
+                  <Route path="inbox" element={<V3Inbox />} />
+                  <Route path="calendar" element={<V3Calendar />} />
+                  <Route path="references" element={<References />} />
+                  <Route path="followups" element={<Followups />} />
+                  <Route path="sent" element={<Sent />} />
+                  <Route path="project" element={<ProjectBoard />} />
+                  <Route path="documents" element={<Documents />} />
+                  <Route path="travel" element={<TravelDesk />} />
+                </Route>
+                <Route path="onboarding" element={<Onboarding />} />
+                <Route path="orientation" element={<Orientation />} />
+                {['calendar', 'chat', 'documents'].map((tool) => (
+                  <Route
+                    key={tool}
+                    path={tool}
+                    element={
+                      <RuntimeBoundary>
+                        <Assessment />
+                      </RuntimeBoundary>
+                    }
+                  />
+                ))}
+                {/* Results aggregates retained legacy and V3 histories; it must not
+                redirect to the latest attempt's workplace runtime. */}
+                <Route path="results" element={<Results />} />
+                <Route
+                  path="inbox"
+                  element={
+                    <RuntimeBoundary>
+                      <Assessment />
+                    </RuntimeBoundary>
+                  }
+                />
+                <Route
+                  path="tasks"
+                  element={
+                    <RuntimeBoundary>
+                      <Assessment tasksOnly />
+                    </RuntimeBoundary>
+                  }
+                />
+                <Route
+                  path="missions/1"
+                  element={
+                    <RuntimeBoundary>
+                      <Assessment />
+                    </RuntimeBoundary>
+                  }
+                />
+                <Route
+                  path="missions/:missionId"
+                  element={
+                    <RuntimeBoundary>
+                      <Assessment />
+                    </RuntimeBoundary>
+                  }
+                />
+              </>
+            )}
           </Route>
         </Route>
         <Route

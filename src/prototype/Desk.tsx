@@ -1,3 +1,4 @@
+import { beta, betaLabel } from '../lib/beta'
 import { intent, reports } from './intent'
 import {
   Activity,
@@ -651,7 +652,11 @@ function Mission({
                 {next('Brief', 'Read the briefing')}
                 <small>
                   {remote ? (
-                    'Starting Mission 1 uses your invitation. Results are provisional.'
+                    beta ? (
+                      betaLabel + ' · Starting Mission 1 uses your one attempt.'
+                    ) : (
+                      'Starting Mission 1 uses your invitation. Results are provisional.'
+                    )
                   ) : (
                     <>
                       Practice uses no attempt. Pilot result — not a
@@ -888,7 +893,11 @@ function Mission({
                       : 'This is the final mission. Owner preview lets you return to any mission.'}
                   </p>
                 )}
-                <strong>Pilot result — not a certification.</strong>
+                <strong>
+                  {remote && beta
+                    ? betaLabel
+                    : 'Pilot result — not a certification.'}
+                </strong>
                 {!remote && (
                   <button className="outline" onClick={() => ask('reset')}>
                     Restart practice
