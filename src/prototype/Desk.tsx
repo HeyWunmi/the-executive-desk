@@ -81,7 +81,7 @@ const initial: State = {
   elapsed: 0,
   arrived: false,
 }
-type Tour = { index: number; runs: Record<number, State> }
+export type Tour = { index: number; runs: Record<number, State> }
 function restore(): Tour {
   try {
     const tour = JSON.parse(sessionStorage.getItem(key) || 'null')
@@ -132,17 +132,30 @@ function Modal({
     </dialog>
   )
 }
-export function Desk() {
-  const [tour, update] = useState(restore)
+export type Connection = {
+  initial: Tour | undefined
+  status: string
+  sync: (tour: Tour) => void
+}
+export function Desk({ connection }: { connection?: Connection } = {}) {
+  const [tour, update] = useState(() =>
+    connection
+      ? (connection.initial ?? { index: 0, runs: { 0: initial } })
+      : restore(),
+  )
   const [storage, save] = useState('Saved in this tab')
   useEffect(() => {
+    if (connection) {
+      connection.sync(tour)
+      return
+    }
     try {
       sessionStorage.setItem(key, JSON.stringify(tour))
       save('Saved in this tab')
     } catch {
       save('Storage unavailable · changes may be lost')
     }
-  }, [tour])
+  }, [tour, connection])
   const index = tour.index
   function go(target: number, reset = false) {
     update((old) => {
@@ -178,7 +191,8 @@ export function Desk() {
       key={index}
       index={index}
       s={tour.runs[index]}
-      storage={storage}
+      remote={!!connection}
+      storage={connection?.status ?? storage}
       go={go}
       set={(fn) =>
         update((old) => ({
@@ -190,12 +204,14 @@ export function Desk() {
   )
 }
 function Mission({
+  remote,
   index,
   s,
   storage,
   go,
   set,
 }: {
+  remote: boolean
   index: number
   s: State
   storage: string
@@ -259,6 +275,7 @@ function Mission({
   const live = work || s.page === 'Review'
   const elapsed = s.elapsed + (s.started ? Math.max(0, now - s.started) : 0)
   const seconds = Math.floor(elapsed / 1000)
+  const shown = remote ? Math.max(0, durations[index] * 60 - seconds) : seconds
   const stamp = new Date(Date.UTC(2026, 0, 1, startHour, 0, seconds))
     .toISOString()
     .slice(11, 16)
@@ -287,11 +304,17 @@ function Mission({
     return () => clearInterval(t)
   }, [s.started])
   useEffect(() => {
-    if (!scenario && !s.arrived && seconds >= 60 && work && !paused) {
+    if (
+      !scenario &&
+      !s.arrived &&
+      seconds >= (remote ? 65 : 60) &&
+      work &&
+      !paused
+    ) {
       intent('incoming')
       set((old) => ({ ...old, arrived: true, eventTime: stamp }))
     }
-  }, [seconds, work, paused, s.arrived, scenario])
+  }, [seconds, work, paused, s.arrived, scenario, remote])
   useEffect(() => {
     if (work && !paused && !s.read.includes(id) && reading)
       set((old) => ({ ...old, read: [...old.read, id] }))
@@ -527,9 +550,13 @@ function Mission({
             </div>
           </div>
         )}
-        <button className="tag" onClick={() => showTool('Owner preview')}>
-          Owner preview
-        </button>
+        {remote ? (
+          <small role="status">{storage}</small>
+        ) : (
+          <button className="tag" onClick={() => showTool('Owner preview')}>
+            Owner preview
+          </button>
+        )}
         {live && (
           <>
             <button
@@ -546,8 +573,8 @@ function Mission({
               }
             >
               {paused ? <Play /> : <Pause />}
-              {String(Math.floor(seconds / 60)).padStart(2, '0')}:
-              {String(seconds % 60).padStart(2, '0')}
+              {String(Math.floor(shown / 60)).padStart(2, '0')}:
+              {String(shown % 60).padStart(2, '0')}
             </button>
             {!paused &&
               (work ? next('Review', 'Review') : next('Work', 'Back to work'))}
@@ -564,7 +591,9 @@ function Mission({
                 : s.page === 'Welcome'
                   ? 'Your first week'
                   : s.page === 'End'
-                    ? 'Local practice only'
+                    ? remote
+                      ? 'Assessment'
+                      : 'Local practice only'
                     : `Mission ${index + 1} of 5`}
             </small>
             <h1 tabIndex={-1} ref={heading}>
@@ -574,14 +603,22 @@ function Mission({
                     Welcome: 'Welcome to Northstar Advisory',
                     Brief: title,
                     Review: 'Review your work',
-                    End: 'Prototype practice finished',
+                    End: remote
+                      ? 'Mission submitted'
+                      : 'Prototype practice finished',
                     Work: '',
                   }[s.page]}
             </h1>
             {paused ? (
               <>
-                <p>Practice time is stopped. Your work stays in this tab.</p>
-                {next(s.page, 'Resume practice')}
+                <p>
+                  {remote ? (
+                    'Time is paused. Resume to continue.'
+                  ) : (
+                    <>Practice time is stopped. Your work stays in this tab.</>
+                  )}
+                </p>
+                {next(s.page, remote ? 'Resume mission' : 'Resume practice')}
               </>
             ) : s.page === 'Welcome' ? (
               <>
@@ -600,13 +637,27 @@ function Mission({
                   ))}
                 </ol>
                 <p>
-                  Practise all five missions in order or use Owner preview to
-                  switch. The new simulation allows 110 minutes per attempt,
-                  with two ordinary attempts shared across editions.
+                  {remote ? (
+                    'Complete five missions in order. You have 110 minutes in total.'
+                  ) : (
+                    <>
+                      Practise all five missions in order or use Owner preview
+                      to switch. The new simulation allows 110 minutes per
+                      attempt, with two ordinary attempts shared across
+                      editions.
+                    </>
+                  )}
                 </p>
                 {next('Brief', 'Read the briefing')}
                 <small>
-                  Practice uses no attempt. Pilot result — not a certification.
+                  {remote ? (
+                    'Starting Mission 1 uses your invitation. Results are provisional.'
+                  ) : (
+                    <>
+                      Practice uses no attempt. Pilot result — not a
+                      certification.
+                    </>
+                  )}
                 </small>
               </>
             ) : s.page === 'Brief' ? (
@@ -649,23 +700,31 @@ function Mission({
                   ))}
                 </div>
                 <p>
-                  Reading is untimed. Start the practice stopwatch when ready.
-                  Pause anytime. Work saves in this tab. Use Review to check
-                  your work before submitting.
+                  {remote ? (
+                    'Reading is untimed. Time runs while disconnected unless you pause. Wait for a saved confirmation before leaving.'
+                  ) : (
+                    <>
+                      Reading is untimed. Start the practice stopwatch when
+                      ready. Pause anytime. Work saves in this tab. Use Review
+                      to check your work before submitting.
+                    </>
+                  )}
                 </p>
                 <div className="row">
-                  {index ? (
+                  {remote ? null : index ? (
                     <button onClick={() => go(index - 1)}>
                       Previous mission
                     </button>
                   ) : (
                     next('Welcome', 'Back')
                   )}
-                  {next('Work', 'Start practice')}
+                  {next('Work', remote ? 'Start mission' : 'Start practice')}
                 </div>
                 <small>
-                  {durations[index]} min suggested · Illustrative timer only ·
-                  No cutoff
+                  {durations[index]}{' '}
+                  {remote
+                    ? 'minutes · Automatic submission at time limit'
+                    : 'min suggested · Illustrative timer only · No cutoff'}
                 </small>
               </>
             ) : s.page === 'Review' ? (
@@ -795,7 +854,7 @@ function Mission({
                   confirm, you cannot reopen this run. Drafts will stay unsent.
                 </small>
                 <button className="primary" onClick={() => ask('submit')}>
-                  Submit practice
+                  {remote ? 'Submit mission' : <>Submit practice</>}
                 </button>
               </>
             ) : (
@@ -809,7 +868,14 @@ function Mission({
                   · {updates.length} updates to Daniel.
                 </p>
                 <p>
-                  Practice only. Nothing was graded or sent outside this tab.
+                  {remote ? (
+                    'Your submission is locked once confirmed by the server.'
+                  ) : (
+                    <>
+                      Practice only. Nothing was graded or sent outside this
+                      tab.
+                    </>
+                  )}
                 </p>
                 {index < 4 ? (
                   <button className="primary" onClick={() => go(index + 1)}>
@@ -817,14 +883,17 @@ function Mission({
                   </button>
                 ) : (
                   <p>
-                    This is the final mission. Owner preview lets you return to
-                    any mission.
+                    {remote
+                      ? 'Preparing your review…'
+                      : 'This is the final mission. Owner preview lets you return to any mission.'}
                   </p>
                 )}
                 <strong>Pilot result — not a certification.</strong>
-                <button className="outline" onClick={() => ask('reset')}>
-                  Restart practice
-                </button>
+                {!remote && (
+                  <button className="outline" onClick={() => ask('reset')}>
+                    Restart practice
+                  </button>
+                )}
               </>
             )}
           </article>
@@ -1156,13 +1225,19 @@ function Mission({
       {modal && (
         <Modal
           title={
-            modal === 'submit' ? 'Finish this practice?' : 'Clear local work?'
+            modal === 'submit'
+              ? remote
+                ? 'Submit this mission?'
+                : 'Finish this practice?'
+              : 'Clear local work?'
           }
           close={() => ask(undefined)}
         >
           <p>
             {modal === 'submit'
-              ? 'This closes your practice run permanently. You cannot edit your work or send remaining drafts afterward. No assessment will be submitted.'
+              ? remote
+                ? 'This permanently closes the mission. Unsent drafts stay unsent. You cannot edit submitted work.'
+                : 'This closes your practice run permanently. You cannot edit your work or send remaining drafts afterward. No assessment will be submitted.'
               : 'Only this mission’s local work will be cleared.'}
           </p>
           <div className="row">

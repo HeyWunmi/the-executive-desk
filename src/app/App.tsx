@@ -40,6 +40,12 @@ function RouteEffects() {
   }, [pathname])
   return null
 }
+function OpenAssessment() {
+  useEffect(() => {
+    window.location.reload()
+  }, [])
+  return null
+}
 export function App() {
   return (
     <>
@@ -67,6 +73,7 @@ export function App() {
           element={<EmailActionPage key="reset" kind="reset" />}
         />
         <Route element={<ProtectedRoute />}>
+          <Route path="/workspace/northstar" element={<OpenAssessment />} />
           <Route path="/workspace" element={<Workspace />}>
             <Route
               index

@@ -78,8 +78,26 @@ before(
     const files = (await readdir(migrations))
       .filter((x) => x.endsWith('.sql'))
       .sort()
-    for (const f of files)
-      await admin.query(await readFile(new URL(f, migrations), 'utf8'))
+    for (const f of files) {
+      const sql = await readFile(new URL(f, migrations), 'utf8')
+      if (f.endsWith('_northstar.sql')) {
+        const guard = (name) => readFile('staging/northstar/' + name, 'utf8')
+        assert.equal(await guard(f), sql)
+        await admin.query(await guard('fresh.sql'))
+        await admin.query('begin')
+        await admin.query(sql)
+        await admin.query(await guard('verify.sql'))
+        await admin.query('commit')
+        await assert.rejects(
+          admin.query(await guard('fresh.sql')),
+          /partial installation/,
+        )
+        await assert.rejects(
+          admin.query(await guard('pre.sql')),
+          /TLS or database mismatch/,
+        )
+      } else await admin.query(sql)
+    }
     service = await client(0, 'service_role')
     for (const family of ['alpha', 'beta']) {
       const r = registration(family)
@@ -3927,16 +3945,283 @@ test('structured messages enforce source recipient scopes without treating a sav
 })
 
 test('stacked release audit: private catalogs and renamed handlers stay inaccessible', async () => {
-  const unsafeFunctions = await admin.query(`select n.nspname,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  const unsafeFunctions =
+    await admin.query(`select n.nspname,p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where (n.nspname='assessment_private' or (n.nspname='public' and p.proname like 'v3_pre_%'))
     and (has_function_privilege('anon',p.oid,'EXECUTE') or has_function_privilege('authenticated',p.oid,'EXECUTE'))`)
   assert.deepEqual(unsafeFunctions.rows, [])
-  const unsafeTables = await admin.query(`select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  const unsafeTables =
+    await admin.query(`select c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname='assessment_private' and c.relkind in ('r','p') and
     (not c.relrowsecurity or has_table_privilege('anon',c.oid,'SELECT,INSERT,UPDATE,DELETE') or has_table_privilege('authenticated',c.oid,'SELECT,INSERT,UPDATE,DELETE'))`)
   assert.deepEqual(unsafeTables.rows, [])
-  const unsafePaths = await admin.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+  const unsafePaths =
+    await admin.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname in ('public','assessment_private') and p.prosecdef
     and not coalesce(p.proconfig @> array['search_path=""'],false)`)
   assert.deepEqual(unsafePaths.rows, [])
 })
+
+test('two private pilot slots, independent from ordinary eligibility', async () => {
+  const edition = 'executive-desk-v3-pilot',
+    target = 'rmrxjlmwjtlxaqvdsdjb'
+  const ids = [randomUUID(), randomUUID(), randomUUID()]
+  const [a, b] = ids
+  const accounts = []
+  for (const id of ids) {
+    await admin.query("insert into auth.users values($1,'{}')", [id])
+    await admin.query(
+      'insert into assessment_private.operators(user_id,tester) values($1,true)',
+      [id],
+    )
+    const c = await client(0)
+    await c.query("select set_config('request.jwt.claim.sub',$1,false)", [id])
+    accounts.push(c)
+  }
+  const [ca, cb, co] = accounts
+  const pins = {}
+  for (const family of ['summit', 'willow']) {
+    const r = {
+      ...registration(family),
+      edition,
+      bundle_id: family + '-v3-workplace-5',
+    }
+    const bundle = await value(service, 'select v3_register($1) result', [r])
+    pins[family] = {
+      bundle,
+      policy: await value(
+        admin,
+        'select assessment_private.v3_hash($1) result',
+        [r.policy],
+      ),
+    }
+  }
+  const issue =
+    "select assessment_private.pilot_issue($1,$2,$3,$4,clock_timestamp()+interval '1 hour',$5) result"
+  const args = [target, randomUUID(), a, b, pins]
+  const revoke = 'select assessment_private.pilot_revoke($1,$2) result'
+  const run = (c, e = edition) =>
+    value(c, 'select public.v3_start($1) result', [e])
+  const denied = { error: 'allocation_unavailable' }
+  for (const c of [ca, service, await client(0, 'anon')]) {
+    for (const [sql, params] of [
+      [issue, args],
+      [revoke, [target, a]],
+      ['delete from assessment_private.pilot_event'],
+      ['select * from assessment_private.pilot_grant'],
+      ['select public.v3_before_pilot_start($1)', [edition]],
+    ]) {
+      await assert.rejects(c.query(sql, params), /permission denied/)
+    }
+  }
+  await assert.rejects(
+    admin.query(issue, ['wrong', ...args.slice(1)]),
+    /Staging owner/,
+  )
+  assert.equal(
+    await value(admin, issue, [
+      ...args.slice(0, 4),
+      { summit: pins.willow, willow: pins.summit },
+    ]),
+    false,
+  )
+  assert.equal(
+    await value(admin, issue, [target, randomUUID(), uid(8), b, pins]),
+    false,
+  )
+  const history = ids[2]
+  await admin.query(
+    "insert into public.assessment_attempts(candidate_id,scenario_version,status,is_test) values($1,'mission1:old','abandoned',true)",
+    [history],
+  )
+  const prior = () =>
+    value(
+      admin,
+      'select jsonb_agg(to_jsonb(t) order by id) result from public.assessment_attempts t where candidate_id<>all($1::uuid[])',
+      [[a, b]],
+    )
+  const baseline = await prior()
+  assert.equal(
+    await value(admin, issue, [target, randomUUID(), history, b, pins]),
+    false,
+  )
+  // Exercise alternative lifecycle branches in disposable savepoints only.
+  for (const reason of ['expired', 'revoked']) {
+    await admin.query('begin')
+    try {
+      assert.equal(
+        await value(
+          admin,
+          reason === 'expired'
+            ? issue.replace('1 hour', '100 milliseconds')
+            : issue,
+          args,
+        ),
+        true,
+      )
+      if (reason === 'expired') await admin.query('select pg_sleep(0.15)')
+      else await admin.query(revoke, [target, a])
+      await admin.query("select set_config('request.jwt.claim.sub',$1,true)", [
+        a,
+      ])
+      assert.deepEqual(await run(admin), denied)
+      assert.equal(
+        await value(
+          admin,
+          "select reason result from assessment_private.pilot_event where kind='rejected' and candidate=$1 order by happened_at desc limit 1",
+          [a],
+        ),
+        reason,
+      )
+    } finally {
+      await admin.query('rollback')
+    }
+  }
+  assert.equal(await value(admin, issue, args), true)
+  assert.equal(await value(admin, issue, args), false)
+  await assert.rejects(
+    service.query(
+      "select v3_set_allocation('summit-v3-workplace-5',true,true)",
+    ),
+    /remain closed/,
+  )
+  assert.deepEqual(await run(co), denied)
+  assert.deepEqual(await run(await client(159)), denied)
+  assert.deepEqual(await run(ca, 'willow'), denied)
+  await assert.rejects(
+    ca.query('select public.v3_start($1,$2)', [edition, 'willow']),
+    /does not exist/,
+  )
+  await assert.rejects(
+    admin.query(
+      "insert into public.assessment_attempts(candidate_id,scenario_version,status,is_test) values($1,'mission1:bad','in_progress',true)",
+      [a],
+    ),
+    /Pilot assignment/,
+  )
+  const race = await client(0)
+  await race.query("select set_config('request.jwt.claim.sub',$1,false)", [a])
+  const [s, t, w] = await Promise.all([run(ca), run(race), run(cb)])
+  assert.ok(s.attempt_id && w.attempt_id)
+  assert.equal(s.attempt_id, t.attempt_id)
+  assert.equal((await run(ca)).attempt_id, s.attempt_id)
+  assert.doesNotMatch(
+    JSON.stringify([s, w]),
+    /PRIVATE_.*CANARY|policy_digest|authorization/,
+  )
+  assert.equal(await value(admin, revoke, [target, a]), true)
+  assert.equal((await run(ca)).attempt_id, s.attempt_id)
+  assert.equal((await load(ca, s)).attempt_id, s.attempt_id)
+  const rows = (
+    await admin.query(
+      'select g.family,e.attempt from assessment_private.pilot_grant g join assessment_private.pilot_event e using(candidate) join assessment_private.v3_sessions s on s.attempt_id=e.attempt and s.bundle=g.bundle join assessment_private.v3_availability av on av.bundle=g.bundle where not av.enabled and av.test_only order by g.family',
+    )
+  ).rows
+  assert.deepEqual(rows, [
+    { family: 'summit', attempt: s.attempt_id },
+    { family: 'willow', attempt: w.attempt_id },
+  ])
+  await assert.rejects(
+    admin.query('delete from assessment_private.pilot_event'),
+    /Immutable/,
+  )
+  assert.deepEqual(await prior(), baseline)
+})
+
+const digest110 = '6'.repeat(64)
+async function invite(n) {
+  await admin.query("insert into auth.users values($1,'{}')", [uid(n)])
+  await admin.query(
+    "insert into assessment_private.ns_roster values($1,now()+interval '1 hour',true)",
+    [uid(n)],
+  )
+}
+function step(c, n, op, data, digest = digest110) {
+  return value(c, 'select public.ns_step($1,$2,$3,$4) result', [
+    uid(n),
+    digest,
+    op,
+    data,
+  ])
+}
+test('Northstar service isolation, races, pause, expiry, retries and sealed reviews', async () => {
+  await invite(840)
+  const other = await client(0, 'service_role')
+  for (const role of ['anon', 'authenticated', 'service_role']) {
+    const c = await client(840, role)
+    await assert.rejects(c.query('select * from assessment_private.ns_log'))
+    if (role !== 'service_role') await assert.rejects(step(c, 840, 'load', {}))
+  }
+  await assert.rejects(step(service, 839, 'load', {}))
+  const attempt = await client(840)
+  await assert.rejects(start(attempt), /assigned edition/)
+  const data = {
+    revision: 0,
+    mission: 1,
+    request: randomUUID(),
+    events: [],
+    draft: { notes: 'private' },
+  }
+  const race = await Promise.allSettled([
+    step(service, 840, 'start', data),
+    step(other, 840, 'start', { ...data, request: randomUUID() }),
+  ])
+  assert.equal(race.filter((x) => x.status === 'fulfilled').length, 1)
+  const send = (op, revision, mission = 1) =>
+    step(service, 840, op, {
+      ...data,
+      revision,
+      mission,
+      request: randomUUID(),
+      review: {},
+    })
+  await assert.rejects(send('save', 0))
+  await assert.rejects(send('save', 1, 2))
+  await assert.rejects(step(service, 840, 'load', {}, 'a'.repeat(64)))
+  const pause = { ...data, revision: 1, request: randomUUID() }
+  assert.equal((await step(service, 840, 'pause', pause)).phase, 'paused')
+  assert.equal((await step(service, 840, 'pause', pause)).revision, 2)
+  await assert.rejects(send('save', 2))
+  assert.equal((await send('start', 2)).draft.notes, 'private')
+  await admin.query(
+    "update assessment_private.ns_run set deadline=now()-interval '1 second' where actor=$1",
+    [uid(840)],
+  )
+  await assert.rejects(send('save', 3))
+  assert.equal((await send('expire', 3)).mission, 2)
+  for (let m = 2; m <= 5; m++) {
+    const r = await send('start', m * 2, m)
+    assert.equal(r.seconds, [1200, 1200, 1500, 1200, 1500][m - 1])
+    await send('submit', m * 2 + 1, m)
+  }
+  await assert.rejects(send('start', 12, 5))
+  assert.equal((await step(service, 840, 'load', {})).reviews.length, 5)
+  await assert.rejects(
+    admin.query(
+      'update assessment_private.ns_log set operation=operation where actor=$1',
+      [uid(840)],
+    ),
+  )
+  await admin.query('begin')
+  try {
+    await admin.query('update assessment_private.ns_cutover set retired=true')
+    await assert.rejects(
+      admin.query(
+        "insert into public.assessment_attempts(candidate_id,scenario_version,status,started_at) values($1,'synthetic','in_progress',now())",
+        [uid(1)],
+      ),
+      /assigned edition/,
+    )
+  } finally {
+    await admin.query('rollback')
+  }
+})
+test(
+  'Northstar private worker and browser journeys',
+  { skip: !process.env.NS_WORKER, timeout: 180000 },
+  async () => {
+    const { run } = await import('./northstar.mjs')
+    for (const n of [841, 842, 843]) await invite(n)
+    await run((n, op, data, digest) => step(service, n, op, data, digest), uid)
+  },
+)

@@ -87,6 +87,21 @@ export function Workspace() {
   )
 }
 export function Dashboard() {
+  if (import.meta.env.VITE_NORTHSTAR === 'staging')
+    return (
+      <section className="welcome-card">
+        <div>
+          <h1>Northstar Advisory</h1>
+          <p>
+            Five missions · 110 minutes. An invitation is required. Return here
+            to resume or see your provisional review.
+          </p>
+          <a className="button primary" href="/workspace/northstar">
+            Open the 110-minute assessment
+          </a>
+        </div>
+      </section>
+    )
   return (
     <>
       <div className="page-heading">
