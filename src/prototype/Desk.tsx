@@ -1,3 +1,4 @@
+import { Notes } from './Notes'
 import {
   useLayoutEffect,
   useEffect,
@@ -479,7 +480,7 @@ export function Desk() {
                           [
                             'Reply, forward or flag',
                             'Check documents and diary',
-                            'Keep private reminders',
+                            'Consult guidance or jot reminders',
                             'Send a status update',
                           ][i]
                         }
@@ -818,10 +819,7 @@ export function Desk() {
           {overlay === 'Daniel' ? (
             executive
           ) : overlay === 'Notes' ? (
-            <>
-              <small>{storage} · Visible only to you</small>
-              {notes}
-            </>
+            <Notes storage={storage}>{notes}</Notes>
           ) : (
             <>
               <small>Northstar Advisory · Reference library</small>

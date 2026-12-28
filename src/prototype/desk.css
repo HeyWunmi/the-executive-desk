@@ -878,3 +878,57 @@ body {
     scroll-margin-block: 16px;
   }
 }
+.desk .notebook {
+  & [role='group'] {
+    display: flex;
+    background: var(--wash);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 18px;
+  }
+  & button {
+    flex: 1;
+    min-height: 44px;
+    padding: 6px;
+  }
+  & button[aria-pressed='true'] {
+    background: var(--ink);
+    color: white;
+  }
+  & section > small {
+    margin-bottom: 12px;
+    font-size: 13px;
+  }
+  & details {
+    border-top: 1px solid var(--line);
+  }
+  & summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 6px;
+    font-weight: 700;
+    gap: 10px;
+  }
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+  & summary small {
+    font-weight: 450;
+    margin-top: 3px;
+  }
+  & summary:hover,
+  & details[open] summary {
+    color: var(--wine);
+  }
+  & details[open] svg {
+    transform: rotate(180deg);
+  }
+  & details p {
+    margin: 0 6px 16px;
+    font-size: 15px;
+  }
+  & textarea {
+    min-height: 30vh;
+  }
+}
