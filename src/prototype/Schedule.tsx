@@ -1,3 +1,4 @@
+import { intent } from './intent'
 import { Field, Messages, type Props } from './practice'
 export const scheduleBrief =
   'Please arrange a 30-minute workshop check-in with Amara, Lola and me. We need to meet before Friday. Check our diaries, request a time and let everyone know what changes.'
@@ -122,6 +123,7 @@ export function Schedule(props: Props) {
               <button
                 className="outline"
                 onClick={() => {
+                  intent('request', slot, place)
                   const outcome = valid
                     ? 'Accepted by all three attendees'
                     : 'Declined · ' +
@@ -141,6 +143,7 @@ export function Schedule(props: Props) {
               </button>
               <button
                 className="primary"
+                onClickCapture={() => intent('confirm', slot, place)}
                 disabled={!valid || f.request !== target || f.invite === target}
                 onClick={() =>
                   patch(
@@ -171,6 +174,7 @@ export function Schedule(props: Props) {
               </p>
               <button
                 className="outline"
+                onClickCapture={() => intent('notify')}
                 disabled={!!f.notified || f.confirmed === f.block}
                 onClick={() =>
                   patch(

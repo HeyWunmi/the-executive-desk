@@ -1,3 +1,4 @@
+import { intent } from './intent'
 import { Field, Messages, type Props } from './practice'
 export const travelBrief =
   'I’m presenting in Abuja next Tuesday at 11:30. Compare flights, accommodation and transfers. Send me an itinerary for approval, then keep me informed if anything changes.'
@@ -84,6 +85,7 @@ export function Travel(props: Props) {
   const { out, back, hotel, ride, nights, total, summary, arrival, departure } =
     trip(f)
   const tab = f.tab || 'Itinerary'
+  const ids = ['out', 'back', 'hotel', 'ride'].map((k) => Number(f[k] || 0))
   const cancelled = f.cancelled === out.code
   const current = f.plan === summary
   const status = cancelled ? 'Flight withdrawn' : current ? f.status : 'Draft'
@@ -101,6 +103,7 @@ export function Travel(props: Props) {
             key={row.code}
             aria-pressed={Number(f[key] || 0) === i}
             disabled={row.code === f.cancelled}
+            onClickCapture={() => intent('selection', key, i)}
             onClick={() => select(key, i)}
           >
             {row.code} · {money(row.price)}
@@ -147,6 +150,7 @@ export function Travel(props: Props) {
               key={h.name}
               className="document"
               aria-pressed={hotel === h}
+              onClickCapture={() => intent('selection', 'hotel', i)}
               onClick={() => select('hotel', i)}
             >
               {h.name} · {money(h.price)} per night<small>{h.terms}</small>
@@ -158,6 +162,7 @@ export function Travel(props: Props) {
               className="document"
               key={r.name}
               aria-pressed={ride === r}
+              onClickCapture={() => intent('selection', 'ride', i)}
               onClick={() => select('ride', i)}
             >
               {r.name} · {money(r.price)} return
@@ -215,9 +220,10 @@ export function Travel(props: Props) {
           <div className="switches">
             <button
               className="outline"
-              onClick={() =>
+              onClick={() => (
+                intent('compare', ...ids),
                 patch({ compare: summary }, 'Saved comparison · ' + summary)
-              }
+              )}
             >
               Save for comparison
             </button>
@@ -227,6 +233,7 @@ export function Travel(props: Props) {
                 cancelled || !f['draft:trip']?.trim() || status === 'Approved'
               }
               onClick={() => {
+                intent('propose', ...ids, f['draft:trip'])
                 const decision = !state.changed
                   ? 'Withdrawn by airline'
                   : total > 360000 ||

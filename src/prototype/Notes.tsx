@@ -38,10 +38,12 @@ const library = [
 export function Notes({
   storage,
   policy,
+  handover,
   children,
 }: {
   storage: string
   policy?: string
+  handover?: string
   children: ReactNode
 }) {
   const [personal, setPersonal] = useState(false)
@@ -66,6 +68,18 @@ export function Notes({
               <ChevronDown aria-hidden="true" />
             </summary>
             <p>{policy}</p>
+          </details>
+        )}
+        {handover && (
+          <details name="northstar-library">
+            <summary>
+              <span>
+                Earlier handovers
+                <small>Your submitted activity · Read-only</small>
+              </span>
+              <ChevronDown aria-hidden="true" />
+            </summary>
+            <p>{handover}</p>
           </details>
         )}
         {library.map((note) => (

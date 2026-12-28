@@ -1,3 +1,4 @@
+import { intent } from './intent'
 import type { ReactNode } from 'react'
 
 export type Practice = {
@@ -77,6 +78,7 @@ export function Messages({
   const f = state.fields
   const person = f.person || people[0]
   const key = 'draft:' + person
+  const topic = 'draft:subject:' + person
   return (
     <section className="messages">
       <h2>Team messages</h2>
@@ -88,18 +90,37 @@ export function Messages({
         onChange={(person) => patch({ person })}
       />
       <Field
+        label="Subject"
+        value={f[topic] || 'General update'}
+        options={[
+          'General update',
+          'Request delivery estimate',
+          'Confirm receipt',
+          'Request access decision',
+          'Request availability',
+          'Authorize payment',
+          'Confirm completion',
+        ]}
+        onChange={(v) => patch({ [topic]: v })}
+      />
+      <Field
         label="Message"
         value={f[key]}
         onChange={(v) => patch({ [key]: v })}
       />
       <button
         className="primary"
+        onClickCapture={() =>
+          intent('message', person, f[topic] || 'General update', f[key])
+        }
         disabled={!f[key]?.trim()}
         onClick={() =>
           patch(
-            { [key]: '' },
+            { [key]: '', [topic]: '' },
             'To ' +
               person +
+              ' · ' +
+              (f[topic] || 'General update') +
               ' · ' +
               f[key] +
               '\n' +

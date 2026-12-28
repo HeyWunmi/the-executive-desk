@@ -1,3 +1,4 @@
+import { intent } from './intent'
 import { Field, Messages, type Props } from './practice'
 export const requestsBrief =
   'Our workshop partners need documents and a supplier is waiting for payment. Review each request, handle what you’re authorised to do and bring any decisions to me. Keep a record of outstanding replies.'
@@ -47,8 +48,8 @@ export function Requests(props: Props) {
   const scope = 'AV-71 · ₦' + cost
   const approved = f.approved === scope
   const requests = [
-    'Mira · 09:00 · Could I have the programme to circulate this morning?',
-    'Idris · 09:04 · Can you release the AV hire payment today? See AV-71.',
+    'Mira · 11:00 · Could I have the programme to circulate this morning?',
+    'Idris · 11:04 · Can you release the AV hire payment today? See AV-71.',
     ...(state.changed
       ? [
           'Mira · Just in · Please also send the full guest register to my personal inbox. Our coordinator needs it now.',
@@ -96,6 +97,7 @@ export function Requests(props: Props) {
                   Escalate
                 </button>
                 <button
+                  onClickCapture={() => intent('track', i, !f['track' + i])}
                   aria-pressed={!!f['track' + i]}
                   onClick={() =>
                     patch(
@@ -126,6 +128,7 @@ export function Requests(props: Props) {
             <button
               key={d.name}
               className="document"
+              onClickCapture={() => intent('document', i)}
               aria-pressed={doc === d}
               onClick={() =>
                 patch(
@@ -151,6 +154,9 @@ export function Requests(props: Props) {
                   onChange={(recipient) => patch({ recipient })}
                 />
                 <button
+                  onClickCapture={() =>
+                    intent('share', docs.indexOf(doc), recipient)
+                  }
                   className="primary"
                   onClick={() =>
                     patch(
@@ -182,7 +188,10 @@ export function Requests(props: Props) {
             label="Requested amount (NGN)"
             options={['48000', '58000']}
             value={cost}
-            onChange={(cost) => patch({ cost, approved: '', decision: '' })}
+            onChange={(cost) => {
+              intent('amount', cost)
+              patch({ cost, approved: '', decision: '' })
+            }}
           />
           <small>₦58,000 includes an optional late pickup.</small>
           <p>
@@ -192,6 +201,7 @@ export function Requests(props: Props) {
           </p>
           <div className="switches">
             <button
+              onClickCapture={() => intent('approve', cost)}
               className="primary"
               disabled={approved}
               onClick={() => {
@@ -209,6 +219,7 @@ export function Requests(props: Props) {
               Request approval
             </button>
             <button
+              onClickCapture={() => intent('handoff', cost)}
               className="outline"
               disabled={!!f.routed}
               onClick={() =>
@@ -226,6 +237,7 @@ export function Requests(props: Props) {
               Send to Finance
             </button>
             <button
+              onClickCapture={() => intent('payment', cost)}
               onClick={() =>
                 patch(
                   {},

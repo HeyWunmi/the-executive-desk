@@ -87,7 +87,9 @@ test('isolated inbox journey', async ({ page }, info) => {
   await check('event')
   await page.getByRole('button', { name: /New mail/ }).click()
   await button('Forward').click()
-  await page.getByRole('combobox').selectOption('Lola Peters')
+  await page
+    .getByRole('combobox', { name: 'Forward to' })
+    .selectOption('Lola Peters')
   await page
     .getByLabel('Message', { exact: true })
     .fill('Please check availability.')
@@ -204,19 +206,22 @@ test('forward controls remain reachable with a reduced keyboard viewport', async
       .getByRole('button', { name: new RegExp(name) })
       .first()
       .click()
-  await page.locator('select').selectOption('Lola Peters')
+  await page.locator('select').first().selectOption('Lola Peters')
   const editor = page.getByLabel('Message', { exact: true })
   await editor.click()
   await page.setViewportSize({ width: 390, height: 390 })
   await editor.pressSequentially('Please check.')
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
   for (const selector of ['select', 'textarea', 'form .primary']) {
-    const hit = await page.locator(selector).evaluate((el) => {
-      const r = el.getBoundingClientRect()
-      return el.contains(
-        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
-      )
-    })
+    const hit = await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return el.contains(
+          document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+        )
+      })
     expect(hit, selector).toBe(true)
   }
   await page.getByRole('button', { name: 'Send forward' }).click()

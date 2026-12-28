@@ -1,3 +1,4 @@
+import { intent, reports } from './intent'
 import {
   Activity,
   empty,
@@ -46,10 +47,16 @@ const inboxTools = [
   ['Daniel', MessageCircle],
 ] as const
 
-type Draft = { kind: 'Reply' | 'Forward' | 'Update'; to: string; text: string }
+type Draft = {
+  topic?: string
+  kind: 'Reply' | 'Forward' | 'Update'
+  to: string
+  text: string
+}
 type State = {
   page: 'Welcome' | 'Brief' | 'Work' | 'Review' | 'End'
   viewed?: DocumentName[]
+  handover?: string
   practice: Practice
   read: number[]
   flags: number[]
@@ -147,7 +154,22 @@ export function Desk() {
           started: 0,
           elapsed: current.elapsed + Date.now() - current.started,
         }
-      if (reset || !runs[target]) runs[target] = { ...initial, page: 'Brief' }
+      if (reset || !runs[target]) {
+        const handover = missions
+          .slice(0, target)
+          .flatMap((name, i) => {
+            const run = runs[i]
+            if (run?.page !== 'End') return []
+            return [
+              name,
+              ...run.flags.map((x) => 'Flagged · ' + mail[x].subject),
+              ...run.sent.map((x) => x.kind + ' to ' + x.to + ' · ' + x.text),
+              ...run.practice.history,
+            ].join('\n')
+          })
+          .join('\n\n')
+        runs[target] = { ...initial, page: 'Brief', handover }
+      }
       return { index: target, runs }
     })
   }
@@ -182,6 +204,8 @@ function Mission({
 }) {
   const scenario = scenarios[index - 1]
   const title = missions[index]
+  const startHour = index === 3 ? 11 : 9
+  const opening = index === 3 ? '11:00' : '09:00'
   const day = scenario?.day ?? 'Tuesday'
   const tools = scenario
     ? ([[scenario.name, scenario.icon], inboxTools[3], inboxTools[4]] as const)
@@ -197,9 +221,9 @@ function Mission({
         disrupt || Boolean(action && (index === 2 || index === 3)),
       ),
     }))
-  const pending = Object.entries(practice.fields).filter(
-    ([k, v]) => k.startsWith('draft:') && v.trim(),
-  )
+  const pending = Object.entries(practice.fields)
+    .filter(([key]) => !key.startsWith('draft:subject:'))
+    .filter(([k, v]) => k.startsWith('draft:') && v.trim())
   const event =
     scenario?.event +
     (practice.fields.block
@@ -235,7 +259,7 @@ function Mission({
   const live = work || s.page === 'Review'
   const elapsed = s.elapsed + (s.started ? Math.max(0, now - s.started) : 0)
   const seconds = Math.floor(elapsed / 1000)
-  const stamp = new Date(Date.UTC(2026, 0, 1, 9, 0, seconds))
+  const stamp = new Date(Date.UTC(2026, 0, 1, startHour, 0, seconds))
     .toISOString()
     .slice(11, 16)
   const paused = live && !s.started
@@ -263,8 +287,10 @@ function Mission({
     return () => clearInterval(t)
   }, [s.started])
   useEffect(() => {
-    if (!scenario && !s.arrived && seconds >= 60 && work && !paused)
+    if (!scenario && !s.arrived && seconds >= 60 && work && !paused) {
+      intent('incoming')
       set((old) => ({ ...old, arrived: true, eventTime: stamp }))
+    }
   }, [seconds, work, paused, s.arrived, scenario])
   useEffect(() => {
     if (work && !paused && !s.read.includes(id) && reading)
@@ -304,6 +330,8 @@ function Mission({
         onSubmit={(e) => {
           e.preventDefault()
           if (!d.to || !d.text.trim()) return
+          if (i === -1) intent('update', d.topic || '', d.text)
+          else intent('mail', i, d.kind, d.to, d.topic || '', d.text)
           draft(i)
           change({
             sent: [...s.sent, { ...d, id: i, time: stamp }],
@@ -338,6 +366,32 @@ function Mission({
           value={d.text}
           onChange={(e) => draft(i, { ...d, text: e.target.value })}
         />
+        <details>
+          <summary>{d.topic || 'Add a subject line'}</summary>{' '}
+          <label>
+            {i === -1 ? 'Status line' : 'Subject line'}
+            <select
+              value={d.topic || ''}
+              onChange={(e) => draft(i, { ...d, topic: e.target.value })}
+            >
+              <option value="">Free text only</option>
+              {(i === -1
+                ? reports[index]
+                : [
+                    'Request clarification',
+                    'Propose a time',
+                    'Commit spending',
+                    'Request a decision',
+                    'Request a correction',
+                    'Share contact details',
+                    'Decline request',
+                  ]
+              ).map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
+        </details>
         {d.kind === 'Forward' && (
           <small>
             Includes the original email{m.file ? ' and attachment' : ''}.
@@ -377,13 +431,14 @@ function Mission({
       <small>{day} · Lagos time</small>
       <div className="thread">
         <blockquote>
-          <small>Daniel · 09:00</small>
+          <small>Daniel · {opening}</small>
           {scenario?.brief ?? brief}
         </blockquote>
         {updates.map((u, i) => (
           <div key={i}>
             <div className="out">
               <small>You · {u.time} · Sent</small>
+              {u.topic && <strong>{u.topic}</strong>}
               {u.text}
             </div>
             <blockquote>
@@ -557,7 +612,7 @@ function Mission({
             ) : s.page === 'Brief' ? (
               <>
                 <p>
-                  {day}, 09:00 WAT ·{' '}
+                  {day}, {opening} WAT ·{' '}
                   {scenario?.intro ?? 'Eight messages are waiting.'}
                 </p>
                 <section className="memo">
@@ -565,7 +620,7 @@ function Mission({
                     <Avatar name={daniel} />
                     <div>
                       <strong>{daniel}</strong>
-                      <small>Managing Director · 09:00</small>
+                      <small>Managing Director · {opening}</small>
                     </div>
                   </div>
                   {scenario?.brief ?? brief}
@@ -621,7 +676,10 @@ function Mission({
                     <section className="ledger">
                       <h2>Updates to Daniel · {updates.length}</h2>
                       {updates.map((x, i) => (
-                        <p key={i}>{x.text}</p>
+                        <p key={i}>
+                          {x.topic && <strong>{x.topic}</strong>}
+                          {x.text}
+                        </p>
                       ))}
                       <details>
                         <summary>Private notes</summary>
@@ -677,6 +735,7 @@ function Mission({
                                       </strong>
                                       {x.id >= 0 && mail[x.id].subject}
                                       {'\n'}
+                                      {x.topic && <strong>{x.topic}</strong>}
                                       {x.text}
                                     </p>
                                   ))
@@ -924,6 +983,7 @@ function Mission({
                       <button
                         aria-label="Flag email"
                         aria-pressed={flagged}
+                        onClickCapture={() => intent('flag', id, !flagged)}
                         onClick={() =>
                           change({
                             flags: flagged
@@ -963,6 +1023,7 @@ function Mission({
                           <strong>
                             {x.time} · {x.kind} sent to {x.to}
                           </strong>
+                          {x.topic && <strong>{x.topic}</strong>}
                           {x.text}
                         </p>
                       ))}
@@ -1046,7 +1107,11 @@ function Mission({
           ) : overlay === 'Calendar' ? (
             <Calendar />
           ) : overlay === 'Notes' ? (
-            <Notes policy={scenario?.policy} storage={storage}>
+            <Notes
+              handover={s.handover}
+              policy={scenario?.policy}
+              storage={storage}
+            >
               {notes}
             </Notes>
           ) : (
@@ -1106,10 +1171,15 @@ function Mission({
               className="primary"
               onClick={() => {
                 ask(undefined)
+                if (modal === 'submit') intent('submit', index + 1)
                 if (modal === 'submit')
                   change({ page: 'End', started: 0, elapsed })
                 else {
-                  set(() => (index ? { ...initial, page: 'Brief' } : initial))
+                  set(() =>
+                    index
+                      ? { ...initial, page: 'Brief', handover: s.handover }
+                      : initial,
+                  )
                   toggle(true)
                   showTool(undefined)
                   show(false)

@@ -2,6 +2,20 @@ import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 test('five connected practice missions', async ({ page }, info) => {
   test.setTimeout(120000)
+  const commands: { type: string; args: unknown[] }[] = []
+  await page.exposeFunction(
+    'collectLocalIntent',
+    (command: { type: string; args: unknown[] }) => {
+      commands.push(command)
+    },
+  )
+  await page.addInitScript(() => {
+    window.addEventListener('northstar-command', (event) =>
+      (
+        window as unknown as { collectLocalIntent: (c: unknown) => void }
+      ).collectLocalIntent((event as CustomEvent).detail),
+    )
+  })
   const network: string[] = []
   page.on('request', (r) => {
     if (
@@ -78,6 +92,7 @@ test('five connected practice missions', async ({ page }, info) => {
         await expect(btn('Confirm invitation')).toBeDisabled()
         await page.getByRole('button', { name: /15:00/ }).last().click()
         await click('Request meeting')
+        await shot(2, 'conflict')
         await click('Confirm invitation')
         await click('Notify attendees')
         break
@@ -92,11 +107,13 @@ test('five connected practice missions', async ({ page }, info) => {
           .getByLabel('Message', { exact: true })
           .fill('When can you send the summary?')
         await click('Send message')
+        await shot(3, 'thread')
         await click('Board')
         break
       case 4:
         await click('Documents')
         await match(/Guest register/)
+        await shot(4, 'access')
         await click('Share document')
         await expect(page.getByText(/Sharing blocked/).first()).toBeVisible()
         await click('Expense')
@@ -108,8 +125,10 @@ test('five connected practice missions', async ({ page }, info) => {
         await page
           .getByLabel('Recommendation for Daniel')
           .fill('Evening arrival.')
+        await click('Save for comparison')
         await click('Request trip approval')
         await click('Flights')
+        await shot(5, 'flights')
         await expect(
           page.getByRole('button', { name: /Palm 12/ }),
         ).toBeDisabled()
@@ -126,6 +145,7 @@ test('five connected practice missions', async ({ page }, info) => {
     if (n > 1) await expect(page.locator('.development')).toBeVisible()
     await shot(n, 'change')
     await click('Notes')
+    if (n > 1) await expect(page.getByText('Earlier handovers')).toBeVisible()
     await click('My Notes')
     await page.getByLabel('Private notes').fill('Local note ' + n)
     await page.keyboard.press('Escape')
@@ -144,4 +164,14 @@ test('five connected practice missions', async ({ page }, info) => {
   await click('Clear and restart')
   await expect(btn('Start practice')).toBeVisible()
   expect(network).toEqual([])
+  expect(
+    commands.filter((c) => c.type === 'submit').map((c) => c.args[0]),
+  ).toEqual([1, 2, 3, 4, 5])
+  if (process.env.LOCAL_REPLAY) {
+    const { writeFileSync } = await import('node:fs')
+    writeFileSync(
+      process.env.LOCAL_REPLAY + '/' + info.project.name + '.json',
+      JSON.stringify(commands),
+    )
+  }
 })

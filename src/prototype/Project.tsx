@@ -1,3 +1,4 @@
+import { intent } from './intent'
 import { Field, Messages, type Props } from './practice'
 export const projectBrief =
   'The workshop pack is due today. Check what’s holding it up, coordinate with the owners and tell me what we can still deliver. You can prepare the distribution list and track the handover.'
@@ -147,6 +148,7 @@ export function Project(props: Props) {
                 )}
                 <button
                   className="outline"
+                  onClickCapture={() => intent('stage', i, f['choice' + i])}
                   disabled={!f['choice' + i] || f['choice' + i] === pending}
                   onClick={() =>
                     patch(
@@ -169,6 +171,7 @@ export function Project(props: Props) {
             />
             <button
               className="primary"
+              onClickCapture={() => intent('note', i, f[key])}
               disabled={!f[key]?.trim()}
               onClick={() =>
                 patch(
