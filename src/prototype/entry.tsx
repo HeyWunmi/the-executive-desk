@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
 import { Desk } from './Desk'
 import './desk.css'
-document.title = 'The Busy Inbox · The Executive Desk prototype'
+document.title = 'The Executive Desk · Workplace prototype'
 createRoot(document.getElementById('root')!).render(<Desk />)
