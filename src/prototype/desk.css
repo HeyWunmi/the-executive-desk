@@ -932,3 +932,82 @@ body {
     min-height: 30vh;
   }
 }
+.desk .agenda {
+  & p {
+    font-size: 14px;
+    margin: 12px 0 18px;
+    color: var(--quiet);
+  }
+  & ol {
+    padding: 0;
+    list-style: none;
+  }
+  & li {
+    display: block;
+    padding: 0;
+    background: white;
+    border: 0;
+    line-height: 1.45;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  & li > div,
+  & summary {
+    display: grid;
+    grid-template-columns: 110px 1fr auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 12px;
+    border-left: 3px solid transparent;
+  }
+  & li span {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  & details {
+    background: #f2eff6;
+    border-radius: 6px;
+    color: var(--ink);
+  }
+  & summary {
+    border-left-color: #79658e;
+    border-radius: 5px;
+  }
+  & summary::-webkit-details-marker {
+    display: none;
+  }
+  & summary:hover,
+  & details[open] summary {
+    background: var(--rose);
+    border-left-color: var(--wine);
+  }
+  & details[open] svg {
+    transform: rotate(180deg);
+  }
+  & details div {
+    padding: 10px 14px 14px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 420px) {
+  .desk nav button {
+    padding-inline: 1px;
+    font-size: 11px;
+  }
+  .desk .agenda li > div,
+  .desk .agenda summary {
+    grid-template-columns: 92px 1fr auto;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .desk .agenda li span {
+    font-size: 12px;
+  }
+  .desk .agenda .row {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+}

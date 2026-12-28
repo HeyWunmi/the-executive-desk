@@ -1,3 +1,4 @@
+import { diaryText } from './diary'
 export const missions = [
   'The Busy Inbox',
   'Everyone Is Busy',
@@ -15,8 +16,7 @@ export const files = {
     'Welcome to Northstar Advisory\nClient breakfast · Thursday, 08:30\nMain hall, 2nd floor',
   'Office directory':
     'Daniel Okafor · Managing Director\nAmara Bello · Client services\nTobi James · Finance\nLola Peters · Operations\n\nOnly Daniel can approve spending. Keep internal documents within Northstar. All addresses in this exercise are fictional.',
-  'Daniel’s diary':
-    'Tuesday · Lagos time\n09:00–11:30 Strategy meeting\n12:00–12:45 Lunch\n14:00–15:00 Client calls\n16:00–16:30 Open office',
+  'Daniel’s diary': diaryText,
 }
 export type DocumentName = keyof typeof files
 export type Mail = {

@@ -237,3 +237,54 @@ test('storage failure is visible and does not disable practice', async ({
   await expect(page.getByText(/Storage unavailable/)).toBeVisible()
   await expect(page.locator('.mail')).toHaveCount(8)
 })
+
+test('calendar is read-only and preserves the meeting email draft', async ({
+  page,
+}, info) => {
+  await page.goto('/prototype/inbox')
+  const click = (name: string) =>
+    page.getByRole('button', { name, exact: true }).first().click()
+  await click('Read the briefing')
+  await click('Start practice')
+  await page.getByRole('button', { name: /Femi Aina/ }).click()
+  await click('Reply')
+  const draft = page.getByLabel('Message', { exact: true })
+  await draft.fill('Hello Femi,')
+  await click('Calendar')
+  const dialog = page.getByRole('dialog', { name: 'Calendar' })
+  await expect(dialog.getByText(/WAT/)).toBeVisible()
+  await expect(dialog.locator('summary')).toHaveCount(4)
+  await expect(
+    dialog.locator('input,textarea,select,[contenteditable]'),
+  ).toHaveCount(0)
+  await expect(dialog.getByRole('button')).toHaveCount(1)
+  async function check(stage: string) {
+    await page.evaluate(() => document.fonts.ready)
+    await expect
+      .poll(() => dialog.evaluate((d) => d.scrollWidth <= d.clientWidth))
+      .toBe(true)
+    if (process.env.SHOTS)
+      await page.screenshot({
+        path:
+          process.env.SHOTS + '/' + info.project.name + '-' + stage + '.png',
+      })
+    const result = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect(result.violations.map((v) => v.id)).toEqual([])
+  }
+  await check('calendar')
+  await dialog
+    .locator('summary')
+    .filter({ hasText: 'Client calls' })
+    .press('Enter')
+  await expect(dialog.getByText('Video conference')).toBeVisible()
+  await expect(dialog.getByText('Confirmed · 60 min')).toBeVisible()
+  await check('appointment')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Calendar' })).toBeFocused()
+  await expect(draft).toHaveValue('Hello Femi,')
+  await expect(
+    page.getByRole('heading', { name: 'A quick call with Daniel' }),
+  ).toBeVisible()
+})

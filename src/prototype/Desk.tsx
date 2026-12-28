@@ -1,3 +1,5 @@
+import { Calendar } from './Calendar'
+import { CalendarDays } from 'lucide-react'
 import { Notes } from './Notes'
 import {
   useLayoutEffect,
@@ -29,6 +31,7 @@ import { brief, daniel, files, mail, missions, type DocumentName } from './mail'
 
 const tools = [
   ['Inbox', Inbox],
+  ['Calendar', CalendarDays],
   ['Files', Files],
   ['Notes', NotebookPen],
   ['Daniel', MessageCircle],
@@ -479,6 +482,7 @@ export function Desk() {
                         {
                           [
                             'Reply, forward or flag',
+                            'Check Daniel’s availability',
                             'Check documents and diary',
                             'Consult guidance or jot reminders',
                             'Send a status update',
@@ -818,6 +822,8 @@ export function Desk() {
         >
           {overlay === 'Daniel' ? (
             executive
+          ) : overlay === 'Calendar' ? (
+            <Calendar />
           ) : overlay === 'Notes' ? (
             <Notes storage={storage}>{notes}</Notes>
           ) : (
