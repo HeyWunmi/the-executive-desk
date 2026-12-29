@@ -13,20 +13,26 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 const ref = 'rmrxjlmwjtlxaqvdsdjb'
 const privateRoot = resolve(process.argv[2] || '')
+const candidate = process.argv[3] === 'candidate'
+const folder = candidate ? 'candidate' : 'functions'
 const policy = readFileSync(join(privateRoot, 'policy.mjs'))
-const handler = readFileSync(join(privateRoot, 'functions/api/northstar.js'))
+const handler = readFileSync(join(privateRoot, folder, 'api/northstar.js'))
 const sha = (b) => createHash('sha256').update(b).digest('hex')
-const middleware = readFileSync(join(privateRoot, 'functions/_middleware.js'))
+const middleware = readFileSync(join(privateRoot, folder, '_middleware.js'))
 if (
   sha(middleware) !==
-  'c58815891d88ae406ae788a3d7ca452597d723afb6c13e2dddddad9007c7ce7b'
+  (candidate
+    ? '5c085cb2e92a37668b5755110ec13cb1c99d0e27beae063a86eced24cc0dbe96'
+    : 'c58815891d88ae406ae788a3d7ca452597d723afb6c13e2dddddad9007c7ce7b')
 )
   throw Error('Access middleware mismatch')
 if (
   sha(policy) !==
     '676f84c8eb720253b19191054f2e641b765b615f5af22b11385b66a9218b9a36' ||
   sha(handler) !==
-    'dcd5493a621db415eeee3402504278724148be4706ee5f9d4153eb630d038c50'
+    (candidate
+      ? '1412be2ac6adec99866eda08d9d959e2e9c21230824474535a7f1046b482366a'
+      : 'dcd5493a621db415eeee3402504278724148be4706ee5f9d4153eb630d038c50')
 )
   throw Error('Private source mismatch')
 const site = process.env.VITE_TURNSTILE_SITE_KEY
@@ -42,7 +48,7 @@ execFileSync('npm', ['run', 'build'], {
   env: {
     HOME: process.env.HOME,
     PATH: process.env.PATH,
-    VITE_NORTHSTAR: 'beta-staging',
+    VITE_NORTHSTAR: candidate ? 'candidate' : 'beta-staging',
     VITE_TURNSTILE_SITE_KEY: site,
     VITE_SUPABASE_URL: 'https://' + ref + '.supabase.co',
     VITE_SUPABASE_PUBLISHABLE_KEY: key,

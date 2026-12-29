@@ -48,14 +48,17 @@ export function AuthPage({ register = false }: { register?: boolean }) {
         })
         if (response.status === 429)
           throw Error('Too many requests. Please try again in 15 minutes.')
+        if (
+          response.status === 400 &&
+          (await response.json().catch(() => null))?.code === 'security_check'
+        )
+          throw Error('Complete the security check again before registering.')
         if (response.status === 400)
           throw Error(
             'Check your name, email and password, then complete the security check again. If you already registered, sign in or resend the confirmation email.',
           )
         if (response.status === 403 || response.redirected)
-          throw Error(
-            'Reopen the protected preview and complete the security check again.',
-          )
+          throw Error('Refresh the page and complete the security check again.')
         if (
           !response.ok ||
           (await response.json().catch(() => null))?.confirm !== true
@@ -64,7 +67,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             'Registration is temporarily unavailable. Try again later. If you already registered, sign in or resend the confirmation email.',
           )
         setMessage(
-          'Check your email to verify your address. If you already have an account, sign in or reset your password.',
+          'Check your email to verify a new account. Already registered? Sign in, resend confirmation or reset your password.',
         )
         return
       }
@@ -82,7 +85,12 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             password,
             ...(beta ? { options } : {}),
           })
-      if (result.error) throw result.error
+      if (result.error)
+        throw beta
+          ? new Error(
+              'Sign-in failed. Check your email and password, confirm your address and complete the security check again.',
+            )
+          : result.error
       if (result.data.session) navigate(destination, { replace: true })
       else
         setMessage(

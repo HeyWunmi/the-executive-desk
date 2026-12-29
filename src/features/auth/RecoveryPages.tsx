@@ -1,3 +1,4 @@
+import { beta } from '../../lib/beta'
 import { Challenge, token } from './Challenge'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
@@ -81,7 +82,12 @@ export function EmailActionPage({
         const { error: failure } = await supabase.auth.updateUser({
           password: String(data.get('password')),
         })
-        if (failure) throw failure
+        if (failure)
+          throw beta
+            ? new Error(
+                'We could not complete that request. Check the link or try again in a few minutes.',
+              )
+            : failure
         setMessage(
           'Your password has been updated. You can return to your workspace.',
         )
@@ -101,7 +107,12 @@ export function EmailActionPage({
                 ...token(data),
                 redirectTo: `${window.location.origin}/reset-password`,
               })
-        if (failure) throw failure
+        if (failure)
+          throw beta
+            ? new Error(
+                'We could not complete that request. Check the link or try again in a few minutes.',
+              )
+            : failure
         setMessage(
           'If this address is eligible, an email will arrive shortly. Check your inbox and spam folder.',
         )

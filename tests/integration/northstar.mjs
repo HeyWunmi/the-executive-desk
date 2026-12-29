@@ -278,6 +278,11 @@ export async function run(step, uid, beta) {
           step(n, 'start', {}, '6'.repeat(64)),
           /Verified beta/,
         )
+        if (process.env.CANDIDATE_TEST === 'yes') {
+          await page.getByRole('link', { name: /Start Assessment/ }).click()
+          await expect(page.getByText(/The beta is closed/)).toBeVisible()
+          await page.getByText('Back to dashboard').click()
+        }
         await beta.gate(true)
         await page.getByRole('link', { name: /Start Assessment/ }).click()
       } else {
@@ -413,6 +418,14 @@ export async function run(step, uid, beta) {
       ).toBeVisible()
       await page.reload()
       await expect(page.getByText('Safety review required')).toBeVisible()
+      if (process.env.CANDIDATE_TEST === 'yes') {
+        await expect(
+          page.getByRole('heading', { name: 'Strengths' }),
+        ).toHaveCount(5)
+        await expect(
+          page.getByRole('heading', { name: 'Areas for improvement' }),
+        ).toHaveCount(5)
+      }
       await page.close()
     }
   } finally {

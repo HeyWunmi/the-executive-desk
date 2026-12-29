@@ -15,16 +15,24 @@ type View = {
     score: number
     mission: number
     safety: boolean
-    feedback: string[]
+    feedback?: string[]
+    strengths?: string[]
+    improvements?: string[]
   }[]
 }
 const root = createRoot(document.getElementById('root')!)
 const login = () => location.replace('/login?next=/workspace/northstar')
-function stop() {
+class SessionNotice extends Error {}
+function stop(reason?: unknown) {
   root.render(
     <main role="alert">
-      Unable to confirm this session. Another tab, a time limit or an account
-      restriction may apply. Only confirmed work is saved.{' '}
+      <h1>Assessment unavailable</h1>
+      <p>
+        {reason instanceof SessionNotice
+          ? reason.message
+          : 'We could not restore your session. Close other assessment tabs and reload your saved work.'}
+      </p>
+      <a href="/workspace">Back to dashboard</a>{' '}
       <button onClick={() => location.reload()}>Reload saved work</button>
     </main>,
   )
@@ -74,6 +82,19 @@ async function connect() {
         await new Promise((r) => setTimeout(r, 2000))
         continue
       }
+      if (r.status === 423)
+        throw new SessionNotice(
+          'The beta is closed. You can sign in, but assessments are unavailable until it opens.',
+        )
+      if (r.status === 401) {
+        await client.auth.signOut({ scope: 'local' })
+        login()
+        throw new SessionNotice('Please sign in again.')
+      }
+      if (r.status === 403)
+        throw new SessionNotice(
+          'Check your email for a confirmation link before signing in again.',
+        )
       if (!r.ok) throw Error()
       return r.json()
     }
@@ -82,6 +103,12 @@ async function connect() {
   let loaded = false,
     failed = false
   function render(status: string) {
+    if (!loaded && !failed)
+      root.render(
+        <main role="status">
+          {status} <a href="/workspace">Dashboard</a>
+        </main>,
+      )
     if (loaded && !failed)
       root.render(<Desk connection={{ initial, sync, status }} />)
   }
@@ -107,7 +134,30 @@ async function connect() {
               <h2>
                 Mission {r.mission} · {r.score}%
               </h2>
-              {r.feedback.map((f, i) => (
+              {r.strengths && (
+                <>
+                  <h3>Strengths</h3>
+                  {r.strengths.length ? (
+                    r.strengths.map((f) => <p key={f}>{f}</p>)
+                  ) : (
+                    <p>
+                      There was not enough evidence to identify a strength for
+                      this mission.
+                    </p>
+                  )}
+                </>
+              )}
+              {r.improvements && (
+                <>
+                  <h3>Areas for improvement</h3>
+                  {r.improvements.length ? (
+                    r.improvements.map((f) => <p key={f}>{f}</p>)
+                  ) : (
+                    <p>No additional practice points were recorded.</p>
+                  )}
+                </>
+              )}
+              {r.feedback?.map((f, i) => (
                 <p key={i}>{f}</p>
               ))}
             </section>
@@ -214,11 +264,11 @@ async function connect() {
         }
         if (!dirty) render('Saved on server')
       })
-      .catch(() => {
+      .catch((error) => {
         dirty = 0
         failed = true
         clearTimeout(timer)
-        stop()
+        stop(error)
       })
   }
   loaded = true
