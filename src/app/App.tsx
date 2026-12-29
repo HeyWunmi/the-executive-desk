@@ -45,7 +45,7 @@ function OpenAssessment() {
   useEffect(() => {
     window.location.reload()
   }, [])
-  return null
+  return <p role="status">Opening your saved assessment…</p>
 }
 export function App() {
   return (

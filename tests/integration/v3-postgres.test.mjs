@@ -83,6 +83,51 @@ before(
       .sort()
     for (const f of files) {
       const sql = await readFile(new URL(f, migrations), 'utf8')
+      if (f.endsWith('_beta_signup.sql') && process.env.BETA_WORKER) {
+        const { respond } = await import(process.env.BETA_WORKER)
+        const calls = []
+        const r = await respond(
+          {
+            request: new Request('https://preview.invalid/api/northstar', {
+              method: 'POST',
+              headers: {
+                origin: 'https://preview.invalid',
+                'CF-Connecting-IP': '192.0.2.22',
+                'Content-Type': 'application/json',
+                'X-Northstar': 'signup',
+              },
+              body: JSON.stringify({
+                name: 'Test',
+                email: 'test@example.invalid',
+                password: 'synthetic-1234',
+                captcha: 'fixture',
+              }),
+            }),
+            env: {
+              NS_SERVICE_KEY: 'fixture',
+              NS_PUBLIC_KEY: 'fixture',
+              NS_RATE_SALT: 'fixture',
+              NS_ORIGIN: 'https://preview.invalid',
+            },
+          },
+          async (url, opts) => {
+            calls.push(url)
+            const { p_scope, p_key } = JSON.parse(opts.body)
+            return Response.json(
+              await value(admin, 'select public.beta_limit($1,$2) result', [
+                p_scope,
+                p_key,
+              ]),
+            )
+          },
+        )
+        assert.deepEqual(calls, [
+          'https://rmrxjlmwjtlxaqvdsdjb.supabase.co/rest/v1/rpc/beta_limit',
+        ])
+        assert.equal(r.status, 409)
+        assert.deepEqual(await r.json(), {})
+        console.log('Reproduced closed-gate signup HTTP 409 before Auth')
+      }
       if (f.endsWith('_northstar.sql')) {
         const guard = (name) => readFile('staging/northstar/' + name, 'utf8')
         assert.equal(await guard(f), sql)
@@ -4250,6 +4295,11 @@ test('Northstar beta closed gate, verification, quotas, concurrent starts and is
   await betaAccount(850)
   await betaAccount(851, false)
   await assert.rejects(betaStep(850, 'load', {}))
+  await assert.rejects(betaStep(850, 'start', {}), /Verified beta/)
+  for (const scope of ['network', 'actor'])
+    assert.equal(await betaLimit(scope, 'c'.repeat(64)), null)
+  for (let i = 0; i < 6; i++)
+    assert.equal(await betaLimit('signup', 'b'.repeat(64)), i < 5)
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const c = await client(850, role)
     for (const table of ['beta_log', 'beta_run', 'beta_gate', 'beta_limits'])
@@ -4304,6 +4354,7 @@ test('Northstar beta closed gate, verification, quotas, concurrent starts and is
     [uid(850)],
   )
   await assert.rejects(betaStep(850, 'load', {}))
+  await assert.rejects(betaStep(850, 'start', {}), /Verified beta/)
   await admin.query('update assessment_private.beta_gate set enabled=false')
 })
 test(
@@ -4315,6 +4366,10 @@ test(
     await betaAccount(863)
     await run(betaStep, uid, {
       limit: betaLimit,
+      gate: (enabled) =>
+        admin.query('update assessment_private.beta_gate set enabled=$1', [
+          enabled,
+        ]),
       join: (n) => betaAccount(n, false),
       confirm: (n) =>
         admin.query(

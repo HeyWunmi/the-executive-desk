@@ -249,6 +249,7 @@ export async function run(step, uid, beta) {
         })
       })
       if (beta) {
+        await beta.gate(false)
         await page.goto(origin)
         await page.getByRole('link', { name: /Start your journey/ }).click()
         await page.getByLabel('Full name').fill('Synthetic User')
@@ -266,6 +267,23 @@ export async function run(step, uid, beta) {
         await page.getByLabel('Email address').fill(email)
         await page.getByLabel('Password').fill('Synthetic-only-449')
         await page.getByRole('button', { name: 'Sign in' }).click()
+        await expect(
+          page.getByRole('link', { name: /Start Assessment/ }),
+        ).toBeVisible()
+        await page.reload()
+        await expect(
+          page.getByRole('link', { name: /Start Assessment/ }),
+        ).toBeVisible()
+        await assert.rejects(
+          step(n, 'start', {}, '6'.repeat(64)),
+          /Verified beta/,
+        )
+        if (process.env.CANDIDATE_TEST === 'yes') {
+          await page.getByRole('link', { name: /Start Assessment/ }).click()
+          await expect(page.getByText(/The beta is closed/)).toBeVisible()
+          await page.getByText('Back to dashboard').click()
+        }
+        await beta.gate(true)
         await page.getByRole('link', { name: /Start Assessment/ }).click()
       } else {
         await page.addInitScript(
@@ -400,6 +418,14 @@ export async function run(step, uid, beta) {
       ).toBeVisible()
       await page.reload()
       await expect(page.getByText('Safety review required')).toBeVisible()
+      if (process.env.CANDIDATE_TEST === 'yes') {
+        await expect(
+          page.getByRole('heading', { name: 'Strengths' }),
+        ).toHaveCount(5)
+        await expect(
+          page.getByRole('heading', { name: 'Areas for improvement' }),
+        ).toHaveCount(5)
+      }
       await page.close()
     }
   } finally {
