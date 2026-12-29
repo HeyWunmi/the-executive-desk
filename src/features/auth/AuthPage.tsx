@@ -48,12 +48,23 @@ export function AuthPage({ register = false }: { register?: boolean }) {
         })
         if (response.status === 429)
           throw Error('Too many requests. Please try again in 15 minutes.')
-        if (!response.ok || !(await response.json()).confirm)
+        if (response.status === 400)
           throw Error(
-            'Registration could not be confirmed. Check your details and try again.',
+            'Check your name, email and password, then complete the security check again. If you already registered, sign in or resend the confirmation email.',
+          )
+        if (response.status === 403 || response.redirected)
+          throw Error(
+            'Reopen the protected preview and complete the security check again.',
+          )
+        if (
+          !response.ok ||
+          (await response.json().catch(() => null))?.confirm !== true
+        )
+          throw Error(
+            'Registration is temporarily unavailable. Try again later. If you already registered, sign in or resend the confirmation email.',
           )
         setMessage(
-          'Check your email to verify your address. Then sign in to start your assessment.',
+          'Check your email to verify your address. If you already have an account, sign in or reset your password.',
         )
         return
       }
